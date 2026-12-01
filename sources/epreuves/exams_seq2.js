@@ -390,6 +390,7 @@ const F4 = base({
 });
 FOURKEY = ALL.map((q, i) => `${i + 1}${'ABCD'[q[2]]}`).join(' ');
 if (process.env.KEY) console.log(FOURKEY);
+if (process.env.DUMPF4) fs.writeFileSync(process.env.DUMPF4, JSON.stringify({ phys: PHYS, hum: HUM }));
 
 // =====================================================================
 // LOWER SIXTH ARTS (A2 and A3): 50 MCQs, 1 h 30, GCE Board style

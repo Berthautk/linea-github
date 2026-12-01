@@ -566,4 +566,22 @@ const USA = base({
   colBody: QU.flatMap((q, i) => flowQ(q, i + 1)),
 });
 
-(async () => { for (const x of [F1, F2, F3, F4, LSA, USA]) await build(x); })();
+// answer key sheet of the Form 4 Arts and Science paper (official header + table of letters)
+const keySheet = () => {
+  const all = PHYS.concat(HUM); const cw = Array(5).fill(2093); const rows = [];
+  for (let r = 0; r < 7; r++) rows.push(new TableRow({ children: cw.map((w, c) => { const n = r * 5 + c; return cell(P(`**${n + 1}${'ABCD'[all[n][2]]}**`, { after: 0, size: 30, align: AlignmentType.CENTER }), w, { shade: n < 20 ? 'EAF1FB' : 'FDF2E3' }); }) }));
+  const children = [header(), new Paragraph({ spacing: { after: 160 }, children: [] }),
+    C('**GEOGRAPHY DEPARTMENT**', { size: 30, after: 60 }),
+    C('**FORM FOUR ARTS AND SCIENCE – MCQ**', { size: 28, after: 40 }),
+    C('**MARKING GUIDE – ANSWER KEY**', { size: 32, after: 40, color: '9B1B1B' }),
+    C('Second Sequence Evaluation, School Year 2026-2027  •  Duration: 1 hour', { size: 22, italics: true, after: 160 }),
+    C('Section A: Physical Geography (1 to 20)  •  Section B: Human Geography (21 to 35)', { size: 22, after: 120 }),
+    new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: cw, borders: BOX, rows }),
+    P('', { after: 120 }),
+    C('35 questions × 1 mark = 35 marks, converted to 20 marks (mark out of 20 = marks obtained × 20 ÷ 35).', { size: 22, after: 40 }),
+    C('Facilitators: Mme ASTHA Noura  –  Mr KAMDEM Emmanuel', { size: 22, after: 0 })];
+  const doc = new Document({ styles: { default: { document: { run: { font: FONT, size: 24 } } } },
+    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 567, bottom: 567, left: 720, right: 720 } } }, children }] });
+  return Packer.toBuffer(doc).then((bf) => { fs.writeFileSync(OUT + 'F4_Answer_Key_Seq2_GBHS_2026-2027.docx', bf); console.log('written key sheet'); });
+};
+(async () => { for (const x of [F1, F2, F3, F4, LSA, USA]) await build(x); await keySheet(); })();

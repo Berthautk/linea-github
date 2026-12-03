@@ -460,4 +460,19 @@ const DGC_F4 = base({
     flowH('SECTION B: HUMAN GEOGRAPHY, GEOGRAPHY OF CAMEROON (questions 21 to 33)'), ...D4B.flatMap((q, i) => (i === D4B.length - 1 ? flowQ(q, i + 21).slice(0, -1) : flowQ(q, i + 21)))],
 });
 
-(async () => { for (const x of [DGC_F1, DGC_F2, DGC_F2T, DGC_F3, DGC_F4]) await build(x); })();
+// answer key sheet of the Form 4 General paper (DGCAST header + table of letters)
+const keySheetF4 = () => {
+  const q = D4A.concat(D4B); const cw = Array(5).fill(2093); const rows = [];
+  for (let r = 0; r < Math.ceil(q.length / 5); r++) rows.push(new TableRow({ children: cw.map((w, c) => { const n = r * 5 + c; return cell(P(n < q.length ? `**${n + 1}${'ABCD'[q[n][2]]}**` : '', { after: 0, size: 28, align: AlignmentType.CENTER }), w, { shade: n < 20 ? 'EAF1FB' : 'FDF2E3' }); }) }));
+  const children = [header(), new Paragraph({ spacing: { after: 160 }, children: [] }),
+    C('**GEOGRAPHY DEPARTMENT**', { size: 30, after: 60 }), C('**FORM FOUR GENERAL – MCQ**', { size: 28, after: 40 }), C('**MARKING GUIDE – ANSWER KEY**', { size: 32, after: 40, color: '9B1B1B' }),
+    C('Second Sequence Evaluation, School Year 2026-2027  •  Duration: 1 hour', { size: 22, italics: true, after: 140 }),
+    C('Section A: Physical Geography (1 to 20)  •  Section B: Human Geography, Geography of Cameroon (21 to 33)', { size: 22, after: 120 }),
+    new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: cw, borders: BOX, rows }), P('', { after: 120 }),
+    C('33 questions × 1 mark = 33 marks, converted to 20 marks (mark out of 20 = marks obtained × 20 ÷ 33).', { size: 22, after: 40 }),
+    C('Facilitators: Mr KAMDEM Emmanuel  –  Mr TABIT Blaise', { size: 22, after: 0 })];
+  const doc = new Document({ styles: { default: { document: { run: { font: FONT, size: 24 } } } },
+    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 567, bottom: 567, left: 720, right: 720 } } }, children }] });
+  return Packer.toBuffer(doc).then((bf) => { fs.writeFileSync(OUT + 'DGCAST_F4_Answer_Key_Seq2_2026-2027.docx', bf); console.log('written key'); });
+};
+(async () => { for (const x of [DGC_F1, DGC_F2, DGC_F2T, DGC_F3, DGC_F4]) await build(x); await keySheetF4(); })();

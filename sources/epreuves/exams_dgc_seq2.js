@@ -475,4 +475,38 @@ const keySheetF4 = () => {
     sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 567, bottom: 567, left: 720, right: 720 } } }, children }] });
   return Packer.toBuffer(doc).then((bf) => { fs.writeFileSync(OUT + 'DGCAST_F4_Answer_Key_Seq2_2026-2027.docx', bf); console.log('written key'); });
 };
-(async () => { for (const x of [DGC_F1, DGC_F2, DGC_F2T, DGC_F3, DGC_F4]) await build(x); await keySheetF4(); })();
+// marking guide of the Form 1 paper (DGCAST header; MCQ key, structural question, competences)
+const mgTable = (widths, head, rows) => new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: widths, borders: BOX,
+  rows: [new TableRow({ tableHeader: true, children: head.map((h, i) => cell(P('**' + h + '**', { after: 0, size: 21, align: i === widths.length - 1 ? AlignmentType.CENTER : undefined }), widths[i], { shade: 'D9E2F3' })) }),
+    ...rows.map((r) => new TableRow({ cantSplit: true, children: r.map((c, i) => cell(P(c, { after: 0, size: 21, align: i === widths.length - 1 ? AlignmentType.CENTER : undefined }), widths[i])) }))] });
+const markingGuideF1 = () => {
+  const cw = Array(5).fill(2093); const kr = [];
+  for (let r = 0; r < 2; r++) kr.push(new TableRow({ children: cw.map((w, c) => { const n = r * 5 + c; return cell(P(`**${n + 1}${'ABCD'[DGC_Q[n][2]]}**`, { after: 0, size: 26, align: AlignmentType.CENTER }), w, { shade: 'EAF1FB' }); }) }));
+  const children = [header(), new Paragraph({ spacing: { after: 120 }, children: [] }),
+    C('**GEOGRAPHY DEPARTMENT**', { size: 28, after: 40 }), C('**FORM ONE – MARKING GUIDE**', { size: 30, after: 30, color: '9B1B1B' }),
+    C('Second Sequence Evaluation, School Year 2026-2027  •  Duration: 1 hour  •  Marks: 20  •  Teacher: Mr KAMDEM Emmanuel', { size: 20, italics: true, after: 80 }),
+    P('**Distribution of marks:** Part One 9 marks (Section I: 5; Section II: 4) • Part Two 9 marks (3 tasks × 3) • Presentation 2 marks = **20 marks**.', { size: 21, after: 60 }),
+    H('PART ONE: VERIFICATION OF RESOURCES (9 marks)'), P('**Section I: Multiple Choice Questions (10 × 0.5 = 5 marks)**', { size: 22, after: 40 }),
+    new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: cw, borders: BOX, rows: kr }),
+    P('No half-mark for a wrong answer; two letters marked for one question = 0.', { size: 19, italics: true, before: 30, after: 60 }),
+    P('**Section II: Structural Question (4 × 1 = 4 marks)**', { size: 22, after: 40 }),
+    mgTable([900, 6566, 2000, 1000], ['N°', 'Expected answer (table of Garoua)', 'Marking', 'Marks'], [
+      ['a)', 'The month with the highest rainfall is **August**, with **262 mm**.', 'Month 0.5 + amount 0.5', '1'],
+      ['b)', 'The month with the lowest temperature is **December**, with **24 °C**.', 'Month 0.5 + value 0.5', '1'],
+      ['c)', 'The rainy season has **five months** (May 133 mm, June 158 mm, July 207 mm, August 262 mm, September 222 mm: more than 100 mm).', 'Number 1 (accept 5 months)', '1'],
+      ['d)', 'Garoua is in the **tropical region** (northern Cameroon; Sudan savanna).', 'Region 1', '1']]),
+    H('PART TWO: VERIFICATION OF COMPETENCES (9 marks)'),
+    mgTable([900, 6566, 2000, 1000], ['Task', 'Expected answer', 'Marking', 'Marks'], [
+      ['1', 'The pupil, Paul, **does not know why the landscape changes from the south to the north** (forest, then savanna, then thorny trees), and **how the vegetation, which is cut for firewood and charcoal, can be protected**. (The answer is in the situation.)', 'Problem identified (the vegetation changes and he does not understand why): 2 • Second aspect (protection of the vegetation / trees cut): 1', '3'],
+      ['2', 'Differences between **Yaoundé (equatorial region)** and **Garoua (tropical region)**, from Document 1: location (2° N–6° N and 6° N–13° N); rainfall (about 2,500 mm in almost every month, and about 1,000 mm with a long dry season); vegetation (thick evergreen rainforest, and savanna of grass with scattered thorny trees); soil (ferrallitic, and ferruginous). (The answer is in Document 1.)', '1 mark per valid difference, up to 3 (both regions must appear)', '3'],
+      ['3', 'Any three: plant trees in the school and in the neighbourhood; do not cut trees for firewood and charcoal (use improved stoves or gas); do not light bush fires; create a school garden or a tree nursery; sensitise the families and the neighbours; protect the green areas. (Open question.)', '1 mark per valid action, up to 3', '3']]),
+    P('Document 2 (the Indomitable Lions) is a distractor: a candidate who uses it receives no mark for that point.', { size: 19, italics: true, before: 40, after: 30 }),
+    H('PRESENTATION (2 marks)'),
+    mgTable([6000, 3466, 1000], ['Criterion', 'Marking', 'Marks'], [['Neat paper, legible handwriting, answers written in the spaces provided', '1 mark if clean and legible; ½ mark if partly', '1'], ['Correct spelling, clear sentences and respect of the instructions', '1 mark if mostly correct; ½ mark if partly', '1']]),
+    C('**TOTAL: 5 + 4 + 9 + 2 = 20 marks**', { size: 23, before: 100, after: 0, color: '9B1B1B' })];
+  const doc = new Document({ styles: { default: { document: { run: { font: FONT, size: 22 } } } },
+    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 567, bottom: 567, left: 720, right: 720 } } },
+      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'DGCAST Garoua – Form One – Marking guide, second sequence 2026-2027 – Page ', font: FONT, size: 16 }), new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16 })] })] }) }, children }] });
+  return Packer.toBuffer(doc).then((bf) => { fs.writeFileSync(OUT + 'DGCAST_F1_Marking_Guide_Seq2_2026-2027.docx', bf); console.log('written mg F1'); });
+};
+(async () => { for (const x of [DGC_F1, DGC_F2, DGC_F2T, DGC_F3, DGC_F4]) await build(x); await keySheetF4(); await markingGuideF1(); })();

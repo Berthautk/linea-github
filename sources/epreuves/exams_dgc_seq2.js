@@ -509,4 +509,35 @@ const markingGuideF1 = () => {
       footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'DGCAST Garoua – Form One – Marking guide, second sequence 2026-2027 – Page ', font: FONT, size: 16 }), new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16 })] })] }) }, children }] });
   return Packer.toBuffer(doc).then((bf) => { fs.writeFileSync(OUT + 'DGCAST_F1_Marking_Guide_Seq2_2026-2027.docx', bf); console.log('written mg F1'); });
 };
-(async () => { for (const x of [DGC_F1, DGC_F2, DGC_F2T, DGC_F3, DGC_F4]) await build(x); await keySheetF4(); await markingGuideF1(); })();
+// marking guide of the Form 2 Technical paper
+const markingGuideF2T = () => {
+  const cw = Array(5).fill(2093); const kr = [];
+  for (let r = 0; r < 2; r++) kr.push(new TableRow({ children: cw.map((w, c) => { const n = r * 5 + c; return cell(P(`**${n + 1}${'ABCD'[DGC_QT[n][2]]}**`, { after: 0, size: 26, align: AlignmentType.CENTER }), w, { shade: 'EAF1FB' }); }) }));
+  const children = [header(), new Paragraph({ spacing: { after: 120 }, children: [] }),
+    C('**GEOGRAPHY DEPARTMENT**', { size: 28, after: 40 }), C('**FORM TWO TECHNICAL – MARKING GUIDE (ECONOMIC GEOGRAPHY)**', { size: 28, after: 30, color: '9B1B1B' }),
+    C('Second Sequence Evaluation, School Year 2026-2027  •  Duration: 1 hour  •  Marks: 20  •  Teacher: Mr KAMDEM Emmanuel', { size: 20, italics: true, after: 80 }),
+    P('**Distribution of marks:** Part One 9 marks (Section I: 5; Section II: 4) • Part Two 9 marks (3 tasks × 3) • Presentation 2 marks = **20 marks**.', { size: 21, after: 60 }),
+    H('PART ONE: VERIFICATION OF RESOURCES (9 marks)'), P('**Section I: Multiple Choice Questions (10 × 0.5 = 5 marks)**', { size: 22, after: 40 }),
+    new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: cw, borders: BOX, rows: kr }),
+    P('No half-mark for a wrong answer; two letters marked for one question = 0.', { size: 19, italics: true, before: 30, after: 60 }),
+    P('**Section II: Structural Question (4 × 1 = 4 marks): table to complete**', { size: 22, after: 40 }),
+    mgTable([2300, 5166, 2000, 1000], ['Region', 'Expected answer', 'Marking', 'Marks'], [
+      ['Equatorial region: natural vegetation', 'The **equatorial rainforest** (thick evergreen forest with tall trees, hardwoods such as sapele, iroko, mahogany and ebony; mangroves along the coast).', 'Vegetation 1', '1'],
+      ['Equatorial region: one resource', 'Any one: **timber** (forest), **water** (rivers for hydro-electricity), **minerals** (oil, gold, iron ore, bauxite), **fertile land** for cocoa, coffee, oil palm and rubber, **wildlife** (tourism).', 'Resource 1', '1'],
+      ['Tropical grassland: natural vegetation', 'The **savanna**: tall grass with scattered trees (baobab, acacia, shea trees), many of them deciduous.', 'Vegetation 1', '1'],
+      ['Tropical grassland: one resource', 'Any one: **pasture** for cattle, sheep and goats; **farmland** for cotton, maize, sorghum and groundnuts; **wildlife**; **water** (rivers and lakes such as the Benue and Lagdo); **wood** (firewood, charcoal, shea).', 'Resource 1', '1']]),
+    H('PART TWO: VERIFICATION OF COMPETENCES (9 marks)'),
+    mgTable([900, 6566, 2000, 1000], ['Task', 'Expected answer', 'Marking', 'Marks'], [
+      ['1', 'Samuel does **not understand why life is so difficult in the equatorial forest** (muddy road, malaria, poor farms, loggers) and **how it can be improved**. (The answer is in the situation.)', 'Problem identified (life is difficult in the forest and he does not know why): 2 • Second aspect (how to improve it): 1', '3'],
+      ['2', 'Problems faced by the people of the equatorial region, from Document 1: **muddy earth roads in the rainy season** that cut off villages; **diseases** (malaria and sleeping sickness); **thick forest** that is difficult to clear and to cross; **poor soils** washed by heavy rain, so farms become poor after two or three years. (The answer is in Document 1.)', '1 mark per valid problem, up to 3', '3'],
+      ['3', 'Any three: build or tar the roads; health centres, mosquito nets, drugs and vaccines; better farming (fertilisers, improved seeds, fallow); reforestation and control of logging; national parks and forest laws; train the farmers. (Open question.)', '1 mark per valid solution, up to 3', '3']]),
+    P('Document 2 (Mount Everest) is a distractor: a candidate who uses it receives no mark for that point.', { size: 19, italics: true, before: 40, after: 30 }),
+    H('PRESENTATION (2 marks)'),
+    mgTable([6000, 3466, 1000], ['Criterion', 'Marking', 'Marks'], [['Neat paper, legible handwriting, answers written in the spaces provided', '1 mark if clean and legible; ½ mark if partly', '1'], ['Correct spelling, clear sentences and respect of the instructions', '1 mark if mostly correct; ½ mark if partly', '1']]),
+    C('**TOTAL: 5 + 4 + 9 + 2 = 20 marks**', { size: 23, before: 100, after: 0, color: '9B1B1B' })];
+  const doc = new Document({ styles: { default: { document: { run: { font: FONT, size: 22 } } } },
+    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 567, bottom: 567, left: 720, right: 720 } } },
+      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'DGCAST Garoua – Form Two Technical – Marking guide, second sequence 2026-2027 – Page ', font: FONT, size: 16 }), new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16 })] })] }) }, children }] });
+  return Packer.toBuffer(doc).then((bf) => { fs.writeFileSync(OUT + 'DGCAST_F2T_Marking_Guide_Seq2_2026-2027.docx', bf); console.log('written mg F2T'); });
+};
+(async () => { for (const x of [DGC_F1, DGC_F2, DGC_F2T, DGC_F3, DGC_F4]) await build(x); await keySheetF4(); await markingGuideF1(); await markingGuideF2T(); })();

@@ -540,4 +540,35 @@ const markingGuideF2T = () => {
       footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'DGCAST Garoua – Form Two Technical – Marking guide, second sequence 2026-2027 – Page ', font: FONT, size: 16 }), new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16 })] })] }) }, children }] });
   return Packer.toBuffer(doc).then((bf) => { fs.writeFileSync(OUT + 'DGCAST_F2T_Marking_Guide_Seq2_2026-2027.docx', bf); console.log('written mg F2T'); });
 };
-(async () => { for (const x of [DGC_F1, DGC_F2, DGC_F2T, DGC_F3, DGC_F4]) await build(x); await keySheetF4(); await markingGuideF1(); await markingGuideF2T(); })();
+// marking guide of the Form 3 General paper
+const markingGuideF3 = () => {
+  const cw = Array(5).fill(2093); const kr = [];
+  for (let r = 0; r < 2; r++) kr.push(new TableRow({ children: cw.map((w, c) => { const n = r * 5 + c; return cell(P(`**${n + 1}${'ABCD'[DGC_Q3[n][2]]}**`, { after: 0, size: 26, align: AlignmentType.CENTER }), w, { shade: 'EAF1FB' }); }) }));
+  const children = [header(), new Paragraph({ spacing: { after: 120 }, children: [] }),
+    C('**GEOGRAPHY DEPARTMENT**', { size: 28, after: 40 }), C('**FORM THREE GENERAL – MARKING GUIDE**', { size: 30, after: 30, color: '9B1B1B' }),
+    C('Second Sequence Evaluation, School Year 2026-2027  •  Duration: 1 hour  •  Marks: 20  •  Teacher: Mr KAMDEM Emmanuel', { size: 20, italics: true, after: 80 }),
+    P('**Distribution of marks:** Part One 9 marks (Section I: 5; Section II: 4) • Part Two 9 marks (3 tasks × 3) • Presentation 2 marks = **20 marks**.', { size: 21, after: 60 }),
+    H('PART ONE: VERIFICATION OF RESOURCES (9 marks)'), P('**Section I: Multiple Choice Questions (10 × 0.5 = 5 marks)**', { size: 22, after: 40 }),
+    new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: cw, borders: BOX, rows: kr }),
+    P('No half-mark for a wrong answer; two letters marked for one question = 0.', { size: 19, italics: true, before: 30, after: 60 }),
+    P('**Section II: Structural Question (4 × 1 = 4 marks): longitude and time (Garoua 13° E, 12:00 noon)**', { size: 22, after: 40 }),
+    mgTable([700, 6766, 2000, 1000], ['N°', 'Expected answer and working', 'Marking', 'Marks'], [
+      ['a)', 'Nairobi is on 37° E and Garoua on 13° E; both are east of Greenwich, so we **subtract**: 37° − 13° = **24°**.', 'Operation 0.5 + result 0.5', '1'],
+      ['b)', 'The Earth turns 15° in 1 hour, so 1° = 4 minutes: 24° × 4 = 96 minutes = **1 h 36 min** (or 24 ÷ 15 = 1.6 h).', 'Method 0.5 + result 0.5', '1'],
+      ['c)', 'Nairobi is to the east, so it is ahead: 12:00 + 1 h 36 min = **13:36**.', 'Direction (east = add) 0.5 + result 0.5', '1'],
+      ['d)', 'A town on 17° W is to the west of Garoua: the difference of longitude is 13° + 17° = **30°** (we add, because the places are on different sides of Greenwich); 30° × 4 = 120 min = 2 h; the town is behind, so 12:00 − 2 h = **10:00**.', 'Difference of longitude 0.5 + time 0.5', '1']]),
+    H('PART TWO: VERIFICATION OF COMPETENCES (9 marks)'),
+    mgTable([900, 6566, 2000, 1000], ['Task', 'Expected answer', 'Marking', 'Marks'], [
+      ['1', 'Mariam is **surprised** that, in Oslo, it is still bright at midnight in June and the day lasts only five hours in December, whereas **in Garoua the days and the nights have almost the same length all year**; she does not understand this difference (or why the length of day and night changes during the year). (The answer is in the situation.)', 'Problem identified (she does not understand the difference of day and night between Oslo and Garoua): 2 • Second aspect (it changes during the year in Oslo and hardly in Garoua): 1', '3'],
+      ['2', 'From Document 1: the Earth moves around the Sun and its **axis stays tilted at 23½° and always points in the same direction**, so each hemisphere leans towards the Sun for part of the year. Away from the Equator (Norway), **days are long in summer and short in winter**, and beyond the polar circles the Sun can stay up 24 hours (midnight Sun) or stay down (polar night). **Near the Equator (Garoua), days last about 12 hours all year.** (The answer is in Document 1.)', 'Revolution and tilted axis: 1 • Long days in summer, short in winter away from the Equator (Norway): 1 • About 12 hours all year near the Equator (Garoua): 1', '3'],
+      ['3', 'Any three: make a model with a ball and a lamp to show the tilted axis and the revolution; draw the orbit and the seasons on a poster; organise a talk or a class exhibition on the movements of the Earth; watch a video or use a globe; make a chart of the length of day in different cities; start a club of geography. (Open question.)', '1 mark per valid activity, up to 3', '3']]),
+    P('Document 2 (the Nile) is a distractor: a candidate who uses it receives no mark for that point.', { size: 19, italics: true, before: 40, after: 30 }),
+    H('PRESENTATION (2 marks)'),
+    mgTable([6000, 3466, 1000], ['Criterion', 'Marking', 'Marks'], [['Neat paper, legible handwriting, answers written in the spaces provided', '1 mark if clean and legible; ½ mark if partly', '1'], ['Correct spelling, clear sentences and respect of the instructions', '1 mark if mostly correct; ½ mark if partly', '1']]),
+    C('**TOTAL: 5 + 4 + 9 + 2 = 20 marks**', { size: 23, before: 100, after: 0, color: '9B1B1B' })];
+  const doc = new Document({ styles: { default: { document: { run: { font: FONT, size: 22 } } } },
+    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 567, bottom: 567, left: 720, right: 720 } } },
+      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'DGCAST Garoua – Form Three General – Marking guide, second sequence 2026-2027 – Page ', font: FONT, size: 16 }), new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16 })] })] }) }, children }] });
+  return Packer.toBuffer(doc).then((bf) => { fs.writeFileSync(OUT + 'DGCAST_F3_Marking_Guide_Seq2_2026-2027.docx', bf); console.log('written mg F3'); });
+};
+(async () => { for (const x of [DGC_F1, DGC_F2, DGC_F2T, DGC_F3, DGC_F4]) await build(x); await keySheetF4(); await markingGuideF1(); await markingGuideF2T(); await markingGuideF3(); })();

@@ -583,10 +583,10 @@ const keySheet = async () => {
   await keySheetOf({ q: PHYS.concat(HUM), file: 'F4_Answer_Key_Seq2_GBHS_2026-2027.docx', title: 'FORM FOUR ARTS AND SCIENCE – MCQ', sub: 'Second Sequence Evaluation, School Year 2026-2027  •  Duration: 1 hour',
     sections: 'Section A: Physical Geography (1 to 20)  •  Section B: Human Geography (21 to 35)', shade: (n) => (n < 20 ? 'EAF1FB' : 'FDF2E3'),
     marks: '35 questions × 1 mark = 35 marks, converted to 20 marks (mark out of 20 = marks obtained × 20 ÷ 35).', fac: 'Facilitators: Mme ASTHA Noura  –  Mr KAMDEM Emmanuel' });
-  await keySheetOf({ q: QL, file: 'LSA_Answer_Key_Seq2_GBHS_2026-2027.docx', title: 'LOWER SIXTH ARTS (A2 and A3) – MCQ', sub: 'Second Sequence Evaluation, School Year 2026-2027  •  Duration: 1 hour 30 minutes',
-    sections: 'Population Geography (1 to 12)  •  Meteorology (13 to 22)  •  Geomorphology (23 to 35)  •  Geography of Cameroon (36 to 50)',
+  await keySheetOf({ q: QL.slice(0, 45), file: 'LSA_Answer_Key_Seq2_GBHS_2026-2027.docx', title: 'LOWER SIXTH ARTS (A2 and A3) – MCQ', sub: 'Second Sequence Evaluation, School Year 2026-2027  •  Duration: 1 hour 30 minutes',
+    sections: 'Population Geography (1 to 12)  •  Meteorology (13 to 22)  •  Geomorphology (23 to 35)  •  Geography of Cameroon (36 to 45)',
     shade: (n) => (n < 12 ? 'EAF1FB' : n < 22 ? 'FDF2E3' : n < 35 ? 'EAF6EA' : 'F3E8F8'),
-    marks: '50 questions × 1 mark = 50 marks, converted to 20 marks (mark out of 20 = marks obtained × 20 ÷ 50 = marks obtained × 0.4).', fac: 'Facilitators: Mr KAMDEM Emmanuel  –  Mme TSOGO Sylviane  –  Mr NEBASIBI' });
+    marks: '45 questions × 1 mark = 45 marks, converted to 20 marks (mark out of 20 = marks obtained × 20 ÷ 45).', fac: 'Facilitators: Mr KAMDEM Emmanuel  –  Mme TSOGO Sylviane  –  Mr NEBASIBI' });
   await keySheetOf({ q: QU, file: 'USA_Answer_Key_Seq2_GBHS_2026-2027.docx', title: 'UPPER SIXTH ARTS (A2 and A4) – MCQ', sub: 'Second Sequence Evaluation, School Year 2026-2027  •  Duration: 1 hour 30 minutes',
     sections: 'Population Geography (1 to 14)  •  Meteorology (15 to 24)  •  Geomorphology (25 to 37)  •  Geography of Cameroon (38 to 50)',
     shade: (n) => (n < 14 ? 'EAF1FB' : n < 24 ? 'FDF2E3' : n < 37 ? 'EAF6EA' : 'F3E8F8'),

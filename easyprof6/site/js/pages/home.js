@@ -14,12 +14,13 @@ import { saveDept } from '../actions.js';
 import { openReminder } from '../reminder.js';
 import { record, absent, openRound, askDone } from './week.js';
 import { TeacherHome } from './teacher.js';
+import { ApToday } from './cockpit.js';
 import { minISO, fmt, addDays, dow } from '../dates.js';
 import { reasonOf, THRESHOLDS } from '../consts.js';
 
 const firstName = (n) => (n || '').replace(/^(Mr?\.?|Mme|Mlle|M\.)\s+/i, '').split(' ').filter(Boolean).slice(-1)[0] || '';
 
-function Setup({ ctx }) {
+export function Setup({ ctx }) {
   const d = state.data, dept = d.dept, ok = dept.setup || {}, others = ctx.teachers.filter(x => x.id !== myId());
   const confirm = (key) => saveDept({ setup: { ...ok, [key]: true } });
   const ttOk = ctx.teachers.length > 0 && ctx.teachers.every(x => (x.slots || []).some(sl => +sl.h > 0));
@@ -207,6 +208,7 @@ function RemindInvite({ ctx }) {
 export function Home({ full } = {}) {
   const ctx = makeCtx(viewData()), live = makeCtx(state.data), past = !!state.ui.year, lang = getLang(), ap = isAP();
   if (!ap && !past && !full) return html`<${TeacherHome} ctx=${ctx} live=${live} extras=${html`<${BackupNag} /><${RemindInvite} ctx=${live} />`} />`;   // enseignant : accueil simplifié
+  if (ap && !past && !full) return html`<${ApToday} live=${live} extras=${html`<${Welcome} ctx=${live} /><${ToCheck} ctx=${live} /><${BackupNag} /><${RemindInvite} ctx=${live} />`} />`;   // animateur : le pouls du département
   const tid = currentTid(), scope = getScope();
   const p = state.ui.period && state.ui.period.ps ? state.ui.period : periodOf(ctx, (state.ui.period && state.ui.period.kind) || 'term');
   const S = stats(ctx, tid, p.ps, p.pe), Y = stats(ctx, tid, ctx.ys, minISO(ctx.today, ctx.ye));
@@ -221,8 +223,8 @@ export function Home({ full } = {}) {
   const lateTeachers = !tid ? ctx.teachers.filter(x => !noTimetable(ctx, x.id).length && overall(stats(ctx, x.id, p.ps, p.pe)) === 'late').length : 0;
   const empty = !ctx.teachers.length || (!state.data.classes.length && ap);
   return html`<div class="page">
-    ${tid && tid === myId() && !past ? html`<${TodayCard} ctx=${live} tid=${tid} />` : null}
-    ${past || (full && !ap) ? null : html`<${Welcome} ctx=${live} /><${ToCheck} ctx=${live} /><${BackupNag} /><${RemindInvite} ctx=${live} />`}${full && !ap ? html`<div class="page-h"><h1>${t('Mon évolution')}</h1></div>` : null}
+    ${tid && tid === myId() && !past && !full ? html`<${TodayCard} ctx=${live} tid=${tid} />` : null}
+    ${past || full ? null : html`<${Welcome} ctx=${live} /><${ToCheck} ctx=${live} /><${BackupNag} /><${RemindInvite} ctx=${live} />`}${full ? html`<div class="page-h"><h1>${ap ? t('Tableau de bord du département') : t('Mon évolution')}</h1></div>` : null}
     <${YearBar} />
     <${ScopeBar} ctx=${ctx} />
     <div class="card stack" style="gap:10px"><div class="scope-big sm"><${Seg} full options=${[{ id: 'L', label: '📖 ' + t('Leçons') }, { id: 'H', label: '⏱️ ' + t('Heures') }]} value=${mode} onChange=${(v) => setUI({ dmode: v })} /></div><${PeriodBar} ctx=${ctx} period=${p} onChange=${(np) => setUI({ period: np })} /></div>

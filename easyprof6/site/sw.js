@@ -1,5 +1,5 @@
 // Fichier généré par tools/gen-sw.mjs : ne pas modifier à la main.
-const VERSION = '1684678394';
+const VERSION = 'b6e7887e7e';
 const CACHE = 'ep6-' + VERSION;
 const ASSETS = [
  "/",
@@ -29,13 +29,17 @@ const ASSETS = [
  "/js/lang-en.js",
  "/js/letterhead.js",
  "/js/main.js",
+ "/js/pages/classes.js",
+ "/js/pages/cockpit.js",
  "/js/pages/entry.js",
  "/js/pages/gaps.js",
  "/js/pages/guide.js",
  "/js/pages/home.js",
  "/js/pages/lessons.js",
  "/js/pages/log.js",
+ "/js/pages/me.js",
  "/js/pages/myweek.js",
+ "/js/pages/onboard.js",
  "/js/pages/program.js",
  "/js/pages/report.js",
  "/js/pages/saisir.js",

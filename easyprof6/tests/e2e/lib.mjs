@@ -28,6 +28,6 @@ export async function signup(page, { name = 'Mr. KAMDEM Emmanuel', username = 'k
   await page.waitForSelector('.code', { timeout: 8000 });
   const code = await page.locator('.code').innerText();
   await page.getByRole('button', { name: /j’ai noté mon code/i }).click();
-  await page.waitForSelector('.hero');
+  await page.waitForSelector('.cockpit');
   return code;
 }

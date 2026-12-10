@@ -130,3 +130,13 @@ export const DEFAULT_EVAL_WEEKS = [
   { seq: 1, f: '2026-10-12', t: '2026-10-16' }, { seq: 2, f: '2026-11-23', t: '2026-11-27' }, { seq: 3, f: '2027-01-18', t: '2027-01-22' },
   { seq: 4, f: '2027-03-01', t: '2027-03-05' }, { seq: 5, f: '2027-03-22', t: '2027-03-25' }, { seq: 6, f: '2027-05-24', t: '2027-05-28' },
 ];
+
+/** Trimestre et semaine de cours du jour (« Trimestre 1, semaine 13 ») : les semaines de vacances ne comptent pas. */
+export function termWeek(ctx, iso = ctx.today) {
+  const i = ctx.terms.findIndex(x => iso >= x.start && iso <= (x.last || x.end)); if (i < 0) return null;
+  const term = ctx.terms[i]; let d = mondayOf(term.start), k = 0;
+  for (let j = 0; j < 60 && d <= iso; j++, d = addDays(d, 7)) {
+    if ([0, 1, 2, 3, 4].some(q => { const x = addDays(d, q); return x >= term.start && x <= term.end && !ctx.off.has(x); })) k++;
+  }
+  return { term: i + 1, week: Math.max(1, k) };
+}

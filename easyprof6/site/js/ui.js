@@ -96,3 +96,16 @@ export function askLogout(logout) {
   confirmDialog({ title: t('Se déconnecter ?'), message: t('Vos données restent sur cet appareil et sur le serveur : vous les retrouverez en vous reconnectant. Les saisies pas encore synchronisées seront envoyées à la prochaine connexion.'), confirm: t('Se déconnecter'), onConfirm: () => logout() });
 }
 export const isInstalled = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };
+
+/** Anneau de pourcentage (le chiffre au centre). tone : '' (turquoise), 'ok', 'warn', 'bad'. */
+export function Ring({ value, label, tone = '', size = 64 }) {
+  const v = Math.max(0, Math.min(100, +value || 0)), r = 26, c = 2 * Math.PI * r;
+  return html`<span class=${'ring ' + tone} style=${{ width: size + 'px', height: size + 'px' }} role="img" aria-label=${label != null ? label : Math.round(v) + ' %'}><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r=${r} class="rt" /><circle cx="32" cy="32" r=${r} class="rv" stroke-dasharray=${c} stroke-dashoffset=${c * (1 - v / 100)} transform="rotate(-90 32 32)" /></svg><b>${label != null ? label : Math.round(v) + '%'}</b></span>`;
+}
+/** Pastille de rythme d'une classe d'après whereAmI : en retard / dans le rythme / en avance. */
+export function Pace({ w }) {
+  if (!w || w.status === 'none') return html`<span class="pace none">${t('Pas de repère')}</span>`;
+  if (w.status === 'late') return html`<span class="pace bad"><b>!</b>${w.gap > 1 ? t('{n} leçons de retard', { n: w.gap }) : t('1 leçon de retard')}</span>`;
+  if (w.status === 'ahead') return html`<span class="pace info"><b>»</b>${w.gap > 1 ? t('{n} leçons d’avance', { n: w.gap }) : t('1 leçon d’avance')}</span>`;
+  return html`<span class="pace ok"><b>✓</b>${t('Dans le rythme')}</span>`;
+}

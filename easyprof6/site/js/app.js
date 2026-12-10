@@ -1,15 +1,18 @@
 // Coque de l'application : navigation, barre du haut, fenêtres, messages.
 import { html, useState, useEffect } from './vendor/preact-htm.js';
-import { t, getLang } from './i18n.js';
+import { t } from './i18n.js';
 import { Icon } from './icons.js';
-import { useStore, state, logout, isAP, me, setLanguage, getTheme, setTheme } from './store.js';
-import { Toast, SyncChip, askLogout } from './ui.js';
+import { useStore, state, logout, isAP, me } from './store.js';
+import { Toast, SyncChip } from './ui.js';
 import { AuthScreen, RecoverySheet } from './auth.js';
 import { Home } from './pages/home.js';
 import { Saisir } from './pages/saisir.js';
 import { MyCourses } from './pages/teacher.js';
 import { makeCtx } from './calc.js';
-import { openModal, closeModal, Modal } from './ui.js';
+import { viewData } from './widgets.js';
+import { ClassesList, ClassPage } from './pages/classes.js';
+import { MePage } from './pages/me.js';
+import { TeamTab } from './pages/cockpit.js';
 import { Lessons } from './pages/lessons.js';
 import { Report } from './pages/report.js';
 import { Settings } from './pages/settings.js';
@@ -22,32 +25,26 @@ function useRoute() {
   return r;
 }
 
-function openMenu() {
-  const go = (h) => { closeModal(); location.hash = h; };
-  const it = (h, ic, title, sub) => html`<button class="menu-item" onClick=${() => go(h)}><span class="mi">${ic}</span><span class="grow"><b>${title}</b><small>${sub}</small></span>›</button>`;
-  openModal(() => html`<${Modal} title=${t('Menu')} onClose=${closeModal}><div class="stack" style="gap:8px">
-    ${it('#/stats', '📈', t('Mon évolution'), t('Mes heures et mes leçons semaine après semaine, et celles du département'))}
-    ${it('#/report', '📄', t('Mes fiches'), t('Fiche d’inspection et fiche du censorat (VP office) : les miennes et celles du département'))}
-    ${it('#/lessons', '🗂️', t('Tout l’historique'), t('Toutes mes saisies depuis la rentrée'))}
-    ${it('#/settings/profile', '👤', t('Mon profil'), t('Nom, téléphone, matricule, mot de passe, langue'))}
-    ${it('#/settings', '⚙️', t('Réglages'), t('Rappels, sauvegarde, mode d’emploi'))}</div><//>`);
-}
-
 export function App() {
   useStore();
   const route = useRoute();
   if (!state.session) return html`<${AuthScreen} />`;
-  const page = route.split('/')[1] || 'home';
-  const ap = isAP();   // enseignant : 3 boutons seulement (Accueil · Saisir · Mes cours) ; la fiche et les réglages sont dans « Menu »
-  const items = ap ? [['home', 'home', t('Accueil')], ['lessons', 'list', t('Historique')], ['log', 'plus', t('Saisir')], ['report', 'file', t('Fiche')], ['settings', 'gear', t('Réglages')]]
-    : [['home', 'home', t('Accueil')], ['log', 'plus', t('Saisir')], ['mine', 'list', t('Mes cours')]];
+  const parts = route.split('/'), page = parts[1] || 'home';
+  const ap = isAP();   // mêmes places pour tous : Aujourd'hui · Classes · ＋ Saisir · (Équipe pour l'animateur) · Fiches · (Moi pour l'enseignant)
+  const items = ap ? [['home', 'home', t('Aujourd’hui')], ['classes', 'layers', t('Classes')], ['log', 'plus', t('Saisir')], ['team', 'users', t('Équipe')], ['report', 'file', t('Fiches')]]
+    : [['home', 'home', t('Aujourd’hui')], ['classes', 'layers', t('Classes')], ['log', 'plus', t('Saisir')], ['report', 'file', t('Fiches')], ['me', 'user', t('Moi')]];
+  const active = { week: ap ? 'team' : 'home', mine: ap ? 'me' : 'me', stats: 'home', lessons: 'me', settings: parts[2] === 'team' && ap ? 'team' : 'me' }[page] || page;
   const m = me(), init = ((m && m.name) || state.session.username).replace(/^(Mr?\.?|Mme|Mlle)\s+/i, '').trim().slice(0, 1).toUpperCase();
-  const body = page === 'week' ? html`<${Week} />` : page === 'log' ? html`<${Saisir} ctx=${makeCtx(state.data)} />` : page === 'mine' ? html`<${MyCourses} ctx=${makeCtx(state.data)} />` : page === 'stats' ? html`<${Home} full />` : page === 'lessons' ? html`<${Lessons} />` : page === 'report' ? html`<${Report} />` : page === 'settings' ? html`<${Settings} route=${route} />` : html`<${Home} />`;
+  const live = makeCtx(state.data);
+  const title = { home: t('Aujourd’hui'), classes: t('Classes'), log: t('Saisir un cours'), report: t('Fiches'), me: t('Moi'), team: t('Équipe'), week: t('Ronde en classe'), mine: t('Ma semaine'), stats: ap ? t('Tableau de bord') : t('Mon évolution'), lessons: t('Tout mon journal'), settings: t('Réglages') }[page] || 'Rekort';
+  const body = page === 'week' ? html`<${Week} />` : page === 'log' ? html`<${Saisir} ctx=${live} />` : page === 'mine' ? html`<${MyCourses} ctx=${live} />` : page === 'stats' ? html`<${Home} full />` : page === 'lessons' ? html`<${Lessons} />` : page === 'report' ? html`<${Report} />` : page === 'settings' ? html`<${Settings} route=${route} />`
+    : page === 'classes' ? (parts[2] ? html`<${ClassPage} ctx=${makeCtx(viewData())} classId=${parts[2]} tid=${parts[3]} />` : html`<${ClassesList} ctx=${makeCtx(viewData())} />`)
+    : page === 'me' ? html`<${MePage} />` : page === 'team' && ap ? html`<${TeamTab} live=${live} />` : html`<${Home} />`;
   return html`<div class="shell">
-    <nav class=${'nav' + (ap ? '' : ' nav3')} aria-label=${t('Navigation')}><div class="brand"><img src="/icons/icon-192.png" alt="" />Rekort</div>
-      ${items.map(([id, ic, label]) => html`<a href=${'#/' + id} onPointerDown=${(e) => { if (e.pointerType === 'touch' && location.hash !== '#/' + id) location.hash = '#/' + id; }} class=${((page === id || (id === 'log' && page === 'week')) ? 'on ' : '') + (id === 'log' ? 'add' : '') + (ap ? '' : ' three')} aria-current=${(page === id || (id === 'log' && page === 'week')) ? 'page' : null}>${id === 'log' ? html`<i><${Icon} n=${ic} /></i>` : html`<${Icon} n=${ic} />`}<span>${label}</span></a>`)}
-      <div style="display:none"></div></nav>
-    <div class="main"><header class="top"><img class="logo" src="/icons/icon-192.png" alt="" /><div class="who"><b>${state.data.dept.name || 'Rekort'}</b><span>${m ? m.name : state.session.username} · ${isAP() ? t('Animateur pédagogique') : t('Enseignant')}</span></div><button class="icon-btn" style="font-weight:800;font-size:12px" aria-label=${t('Langue')} onClick=${() => setLanguage(getLang() === 'fr' ? 'en' : 'fr')}>${getLang() === 'fr' ? 'EN' : 'FR'}</button><${SyncChip} onClick=${() => syncNow()} /><button class="icon-btn" aria-label=${t('Mode sombre')} title=${t('Mode sombre')} onClick=${() => { const dark = getTheme() === 'dark' || (getTheme() === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); setTheme(dark ? 'light' : 'dark'); }}>${getTheme() === 'dark' || (getTheme() === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? '☀️' : '🌙'}</button><button class="icon-btn" aria-label=${t('Se déconnecter')} title=${t('Se déconnecter')} onClick=${() => askLogout(logout)}><${Icon} n="logout" /></button>${ap ? null : html`<button class="icon-btn menu-btn" onClick=${openMenu}>☰ ${t('Menu')}</button>`}<a class="avatar" href="#/settings/profile" aria-label=${t('Mon profil')} style="display:grid;place-items:center;text-decoration:none">${init}</a></header>
+    <nav class="nav" aria-label=${t('Navigation')}><div class="brand"><img src="/icons/icon-192.png" alt="" />Rekort</div>
+      ${items.map(([id, ic, label]) => html`<a href=${'#/' + id} onPointerDown=${(e) => { if (e.pointerType === 'touch' && location.hash !== '#/' + id) location.hash = '#/' + id; }} class=${(active === id ? 'on ' : '') + (id === 'log' ? 'add' : '')} aria-current=${active === id ? 'page' : null}>${id === 'log' ? html`<i><${Icon} n=${ic} /></i>` : html`<${Icon} n=${ic} />`}<span>${label}</span></a>`)}
+      <a class="nav-me" href="#/me"><span class="avatar">${init}</span><span class="grow"><b>${m ? m.name : state.session.username}</b><small>${ap ? t('Animateur pédagogique') : t('Enseignant')}</small></span></a></nav>
+    <div class="main"><header class="top"><a class="avatar" href="#/me" aria-label=${t('Moi : profil et réglages')}>${init}</a><div class="who"><b>${title}</b><span>${state.data.dept.name || 'Rekort'}${state.data.dept.discipline ? ' · ' + state.data.dept.discipline : ''}</span></div><${SyncChip} onClick=${() => syncNow()} /></header>
       ${state.sync.status === 'auth' ? html`<div class="page" style="padding-bottom:0"><div class="banner"><${Icon} n="lock" size="18" /><span class="grow">${t('Votre session a expiré. Reconnectez-vous pour continuer à synchroniser (vos données sont conservées).')}</span><button class="btn sm" onClick=${() => logout()}>${t('Se reconnecter')}</button></div></div>` : null}
       ${body}</div>
     ${state.modal ? state.modal() : null}${state.recovery ? html`<${RecoverySheet} />` : null}<${Toast} /></div>`;

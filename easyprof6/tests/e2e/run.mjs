@@ -18,7 +18,7 @@ await step('A. Inscription et configuration par l’animateur', async () => {
   const p = await newPage(browser, url, { clock: MON }); apPage = p.page; apErrs = p.errs;
   const code = await signup(apPage);
   ok(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code), 'A1 code de récupération au bon format : ' + code);
-  ok(/Bonjour, Emmanuel/.test(await tx(apPage, '.hero')) && /Pour bien démarrer/.test(await apPage.innerText('body')), 'A2 accueil : salut par le prénom + liste « Pour bien démarrer »');
+  ok(/Bonjour, Emmanuel/.test(await tx(apPage, '.hello')) && /Pour bien démarrer/.test(await apPage.innerText('body')), 'A2 accueil : salut par le prénom + liste « Pour bien démarrer »');
   await go(apPage, url, '#/settings/classes');
   for (const [name, cycle] of [['Form 3 A', '1er'], ['Lower Sixth Arts', '2nd']]) {
     await apPage.getByRole('button', { name: /nouvelle classe/i }).click();
@@ -55,11 +55,12 @@ await step('B. Le collègue se connecte et saisit', async () => {
   const p = await newPage(browser, url, { clock: MON }); tp = p.page; tpErrs = p.errs;
   await tp.getByLabel(/^identifiant/i).fill(teacher.username); await tp.locator('input[type=password]').fill(teacher.password);
   await tp.getByRole('button', { name: 'Se connecter' }).first().click(); await tp.waitForSelector('.tpage');
+  ok(await tp.locator('.onboard').count() === 1, 'B0 la prise en main (3 cartes) s’affiche à la première ouverture'); await tp.getByRole('button', { name: 'Passer' }).click(); await tp.waitForTimeout(200);
   await tp.waitForSelector('text=Form 3 A'); await tp.waitForTimeout(600);
   const body = await tp.innerText('body');
   ok(/Bonjour, Noura/.test(body) && /Mes cours d’aujourd’hui/.test(body) && /Form 3 A/.test(body), 'B1 accueil simplifié : prénom, « Mes cours d’aujourd’hui » et la classe du jour');
-  ok(!/Pour bien démarrer|Ronde en classe|Rappeler/.test(body) && (await tp.locator('nav.nav a').count()) === 3, 'B2 le collègue n’a que 3 boutons (Accueil · Saisir · Mes cours) et aucun outil d’animateur');
-  ok(/Semaine d’évaluation · séquence 1/.test(body), 'B1b semaine d’évaluation harmonisée (12–16 oct.) signalée sur l’accueil');
+  ok(!/Pour bien démarrer|Ronde en classe|Rappeler/.test(body) && (await tp.locator('nav.nav > a:not(.nav-me)').count()) === 5 && !(await tp.locator('nav.nav a[href="#/team"]').count()), 'B2 le collègue a 5 places (Aujourd’hui · Classes · Saisir · Fiches · Moi) et aucun outil d’animateur');
+  ok(/Semaine de la séquence 1/.test(body), 'B1b semaine d’évaluation harmonisée (12–16 oct.) signalée sur l’accueil');
   await tp.getByRole('button', { name: /Saisir ce cours/ }).click(); await tp.waitForSelector('.sheet .quick');
   ok(/Quelle séquence/.test(await tp.innerText('.sheet')), 'B2d pendant la semaine d’évaluation, « Évaluation » est proposée d’office');
   await tp.locator('.sheet .tiles button', { hasText: 'Leçon' }).first().click();
@@ -81,7 +82,7 @@ await step('B. Le collègue se connecte et saisit', async () => {
 
 await step('C. Synchronisation vers l’animateur', async () => {
   await apPage.locator('.sync').first().click(); await apPage.waitForTimeout(1200);
-  await go(apPage, url, '#/home');
+  await go(apPage, url, '#/stats');
   const team = await apPage.locator('.item', { hasText: 'Résultats par collègue' }).first().innerText().catch(async () => (await apPage.locator('.card', { hasText: 'Résultats par collègue' }).first().innerText()));
   ok(/ASTHA/.test(team), 'C1 l’animateur voit son collègue dans l’équipe');
   await tp.locator('.sync').first().click(); await tp.waitForTimeout(800);
@@ -146,7 +147,7 @@ await step('E. Jour sans cours et fiche d’inspection', async () => {
   await go(apPage, url, '#/report'); ok(/TEXTE DE TEST/.test(await apPage.locator('.paper').first().innerText()), 'E8 le texte d’en-tête écrit par l’animateur est imprimé sur la fiche');
   await go(apPage, url, '#/lessons'); await apPage.getByRole('button', { name: 'À compléter' }).click(); await apPage.waitForTimeout(400);
   ok(/saisie\(s\) à vérifier/.test(await apPage.innerText('.page')), 'E8b l’historique « À compléter » liste les manques et les saisies à vérifier');
-  await go(apPage, url, '#/home'); const home = await apPage.innerText('.page');
+  await go(apPage, url, '#/stats'); const home = await apPage.innerText('.page');
   ok(/Objectifs depuis la rentrée/.test(home) && /Objectifs par trimestre/.test(home) && /Activité des collègues/.test(home), 'E8c le tableau de bord montre les objectifs cumulés, par trimestre, et l’activité des collègues');
   await go(apPage, url, '#/settings/guide'); ok(/Une fois, au départ/.test(await apPage.innerText('.page')), 'E9 le mode d’emploi est accessible');
 });
@@ -160,7 +161,7 @@ await step('F. Mot de passe oublié (animateur)', async () => {
   await p.page.getByRole('button', { name: /changer le mot de passe/i }).click(); await p.page.waitForSelector('text=Mot de passe modifié');
   await p.page.getByRole('button', { name: 'Se connecter' }).click();
   await p.page.getByLabel(/^identifiant/i).fill('autre.prof'); await p.page.locator('input[type=password]').fill('nouveau99'); await p.page.getByRole('button', { name: 'Se connecter' }).first().click();
-  await p.page.waitForSelector('.shell'); await p.page.evaluate(() => { location.hash = '#/home'; }); await p.page.waitForSelector('.hero');
+  await p.page.waitForSelector('.shell'); await p.page.evaluate(() => { location.hash = '#/home'; }); await p.page.waitForSelector('.cockpit');
   const body = await p.page.innerText('body');
   ok(/LYCÉE DE TEST/.test(body) && !/GBHS/.test(body), 'F1 récupération du mot de passe par code ; ce département est isolé du premier (aucune donnée de GBHS)');
 });

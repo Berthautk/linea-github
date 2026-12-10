@@ -3,7 +3,7 @@ import { html, useState } from '../vendor/preact-htm.js';
 import { t, getLang } from '../i18n.js';
 import { Icon } from '../icons.js';
 import { Ring, Pace, Seg, num1 } from '../ui.js';
-import { state, setUI, isAP, myId } from '../store.js';
+import { state, setUI, isAP, apView, myId } from '../store.js';
 import { whereAmI, levelOfName, planOf, doneOf, seqResults, cumulate, evalWeeks } from '../progress.js';
 import { typeOf } from '../consts.js';
 import { fmt, mondayOf, addDays } from '../dates.js';
@@ -41,7 +41,7 @@ function ClassCard({ ctx, p, all }) {
 
 /** Onglet « Classes ». */
 export function ClassesList({ ctx }) {
-  const ap = isAP(), all = ap && state.ui.call === 'all', list = pairs(ctx, all), mineN = pairs(ctx, false).length;
+  const ap = apView(), all = ap && state.ui.call === 'all', list = pairs(ctx, all), mineN = pairs(ctx, false).length;
   return html`<div class="page tpage">
     ${ap ? html`<div class="scope-big sm"><${Seg} full options=${[{ id: 'mine', label: t('Mes classes ({n})', { n: mineN }) }, { id: 'all', label: t('Toutes ({n})', { n: pairs(ctx, true).length }) }]} value=${all ? 'all' : 'mine'} onChange=${(v) => setUI({ call: v })} /></div>` : null}
     ${list.length ? list.map(p => html`<${ClassCard} ctx=${ctx} p=${p} all=${all} />`)

@@ -3,10 +3,10 @@ import { html, useState, useEffect } from '../vendor/preact-htm.js';
 import { t, getLang } from '../i18n.js';
 import { Icon } from '../icons.js';
 import { Seg, Chip, num1 } from '../ui.js';
-import { makeCtx, stats, factors, followUp, periodOf, classProgress, coverTotals, pct } from '../calc.js';
+import { makeCtx, stats, factors, followUp, periodOf, classProgress, coverTotals, yearCover } from '../calc.js';
 import { seqResults, cumulate } from '../progress.js';
 import { PeriodBar, ScopeBar, currentTid, periodLabel , viewData, YearBar } from '../widgets.js';
-import { state, setUI, isAP, myId } from '../store.js';
+import { state, setUI, isAP, apView, myId } from '../store.js';
 import { fmt, minISO } from '../dates.js';
 import { reasonOf, THRESHOLDS } from '../consts.js';
 import { letterText, showArms } from '../letterhead.js';
@@ -53,19 +53,18 @@ export function Sheet({ ctx, tid, S, Y, p, who, facts, acts }) {
   const lang = getLang(), d = ctx.dept, hd = d.header || {}, same = p.ps.slice(0, 4) === p.pe.slice(0, 4);
   const teachers = tid ? ctx.teachers.filter(x => x.id === tid) : ctx.teachers;
   const wk = (x) => (x.slots || []).reduce((s, y) => s + (+y.h || 0), 0);
-  const C = coverTotals(ctx, p.ps, p.pe, tid), CY = coverTotals(ctx, ctx.ys, p.pe, tid), YP = coverTotals(ctx, ctx.ys, ctx.ye, tid);   // mêmes chiffres que la fiche pédagogique de suivi
-  const yH = pct(CY.doneH, YP.planH), yL = pct(CY.doneL, YP.planL);
+  const C = coverTotals(ctx, p.ps, p.pe, tid), { CY, YP, yH, yL } = yearCover(ctx, tid, p.pe), pe = minISO(p.pe, ctx.today);   // mêmes chiffres partout : prévu à ce jour
   return html`<div class="paper">
     <${Letterhead} d=${d} hd=${hd} />
     <h2>${t('Fiche de l’inspection nationale')}</h2><div style="text-align:center;font-size:11px;margin-bottom:8px">${t('Année scolaire')} ${d.year || ''}</div>
     <table><thead><tr><th rowspan="2">${t('Période')}</th><th rowspan="2">${t('Disciplines / Matières')}</th><th colspan="5">${t('Couverture des horaires')}</th><th colspan="5">${t('Couverture des programmes')}</th><th rowspan="2">${t('Identification des facteurs d’écart entre prévisions et exécution (programmes et plans d’horaires)')}</th><th rowspan="2">${t('Actions correctives / de remédiation')}</th></tr>
       <tr><th>${t('Nombre d’heures dues pour la période')}</th><th>${t('Nombre d’heures faites')}</th><th>${t('Écart (+/-) par rapport à la période')}</th><th>${t('Taux de couverture par rapport à la période (%)')}</th><th>${t('Taux de couverture par rapport à l’année (%)')}</th>
       <th>${t('Nombre de leçons prévues pour la période')}</th><th>${t('Nombre de leçons faites')}</th><th>${t('Écart (+/-) par rapport à la période')}</th><th>${t('Taux de couverture par rapport à la période (%)')}</th><th>${t('Taux de couverture par rapport à l’année (%)')}</th></tr></thead>
-    <tbody><tr><td style="font-size:11px">${t('Du {a} au {b}', { a: fmt(p.ps, lang), b: fmt(p.pe, lang) })}</td><td style="font-weight:800">${up(d.discipline)}${who ? html`<br /><span style="font-weight:600;font-size:10px">${who}</span>` : ''}</td>
+    <tbody><tr><td style="font-size:11px">${t('Du {a} au {b}', { a: fmt(p.ps, lang), b: fmt(pe, lang) })}</td><td style="font-weight:800">${up(d.discipline)}${who ? html`<br /><span style="font-weight:600;font-size:10px">${who}</span>` : ''}</td>
       <td>${num1(C.planH)}</td><td>${num1(C.doneH)}</td><td>${sg(C.doneH - C.planH)}</td><td>${num1(C.rateH)} %</td><td>${num1(yH)} %</td>
       <td>${num1(C.planL)}</td><td>${num1(C.doneL)}</td><td>${sg(C.doneL - C.planL)}</td><td>${num1(C.rateL)} %</td><td>${num1(yL)} %</td>
       <td class="l">${facts}</td><td class="l">${acts}</td></tr></tbody></table>
-    <p style="font-size:10px;margin:6px 0 0"><b>${t('Situation cumulée depuis la rentrée')} (${fmt(ctx.ys, lang, { noYear: ctx.ys.slice(0, 4) === Y.pe.slice(0, 4) })} ${t('au')} ${fmt(Y.pe, lang)}) : </b>${num1(CY.doneH)} h ${t('faites sur')} ${num1(CY.planH)} h ${t('prévues')} (${num1(CY.rateH)} %) · ${t('soit')} ${num1(yH)} % ${t('des')} ${num1(YP.planH)} h ${t('prévues sur l’année')} · ${num1(CY.doneL)} / ${num1(CY.planL)} ${t('leçons')} (${num1(CY.rateL)} %) · ${num1(yL)} % ${t('des')} ${num1(YP.planL)} ${t('leçons de l’année')}.</p>
+    <p style="font-size:10px;margin:6px 0 0"><b>${t('Situation cumulée depuis la rentrée')} (${fmt(ctx.ys, lang, { noYear: ctx.ys.slice(0, 4) === pe.slice(0, 4) })} ${t('au')} ${fmt(pe, lang)}) : </b>${num1(CY.doneH)} h ${t('faites sur')} ${num1(CY.planH)} h ${t('prévues')} (${num1(CY.rateH)} %) · ${t('soit')} ${num1(yH)} % ${t('des')} ${num1(YP.planH)} h ${t('prévues sur l’année')} · ${num1(CY.doneL)} / ${num1(CY.planL)} ${t('leçons')} (${num1(CY.rateL)} %) · ${num1(yL)} % ${t('des')} ${num1(YP.planL)} ${t('leçons de l’année')}.</p>
     <div class="sig"><div>${tid ? t('Enseignant(e)') : t('Animateur pédagogique')}<br /><b>${who || ((ctx.teacher(state.session.teacherId) || {}).name || '')}</b></div><div>${t('Censeur / Vice-Principal')}</div><div>${t('Proviseur / Principal')}</div></div>
     <div class="annex"><div style="font-weight:800;font-size:12px;margin:0 0 6px">${tid ? t('Annexe : détail de mes heures') : t('Annexe : détail par enseignant')}</div>
       <table><thead><tr><th>${t('Enseignant')}</th><th>${t('H / semaine')}</th><th>${t('Prévues')}</th><th>${t('Faites')}</th><th>${t('Écart')}</th><th>${t('Taux')}</th><th>${t('Leçons faites / prévues')}</th><th>${t('Dont intégration partielle, évaluations et remédiations (h)')}</th><th>${t('Absences déclarées (h)')}</th><th>${t('Retirées des heures dues (h)')}</th></tr></thead><tbody>
@@ -81,7 +80,8 @@ function Follow({ ctx, p, tid }) {
   const full = p.kind === 'term' && TERM_END[p.term] ? (live ? t(TERM_NAME[p.term]) + ' · ' + t('situation au {d}', { d: fmt(ctx.today, lang) }) : t(TERM_END[p.term])) : t('Du {a} au {b}', { a: fmt(p.ps, lang), b: fmt(p.pe, lang) });
   const P = (v) => num1(v);
   const tail = (r) => (r.hasEv ? html`<td>${r.eff || ''}</td><td>${r.ev}</td><td>${P(r.rateEv)}</td><td>${r.remed ? r.ok : ''}</td><td>${r.remed ? P(r.rateOk) : ''}</td>` : html`<td>${r.eff || ''}</td><td></td><td></td><td></td><td></td>`);   // classe sans résultats saisis : cases vides
-  const body = (r) => html`<td>${P(r.planL)}</td><td>${P(r.doneL)}</td><td><b>${P(r.rateL)}</b></td><td>${r.planPr}</td><td>${r.pr}</td><td>${P(r.ratePr)}</td><td>${r.planPr}</td><td>${r.digital}</td><td>${P(r.rateDg)}</td>
+  const noPr = !!d.noPr;   // l'animateur a retiré les travaux pratiques de la fiche (Réglages)
+  const body = (r) => html`<td>${P(r.planL)}</td><td>${P(r.doneL)}</td><td><b>${P(r.rateL)}</b></td>${noPr ? null : html`<td>${r.planPr}</td><td>${r.pr}</td><td>${P(r.ratePr)}</td>`}<td>${r.planDg}</td><td>${r.digital}</td><td>${P(r.rateDg)}</td>
     <td>${P(r.planH)}</td><td>${P(r.doneH)}</td><td><b>${P(r.rateH)}</b></td>${tail(r)}`;
   const line = (r) => html`<tr><td style="text-align:left">${r.name}</td><td>${up(d.abbr || d.discipline).slice(0, 4)}</td><td style="text-align:left">${r.teachers.join(', ')}</td>${body(r)}</tr>`;
   const tot = (label, r, strong) => html`<tr style=${'font-weight:800;background:' + (strong ? '#F3ECDD' : '#EEF6F4')}><td colspan="3" style="text-align:left">${label}</td>${body(r)}</tr>`;
@@ -91,10 +91,10 @@ function Follow({ ctx, p, tid }) {
     <${Letterhead} d=${d} hd=${hd} />
     <h2>${t('Fiche pédagogique de suivi')}</h2><div style="text-align:center;font-size:11px;margin-bottom:2px"><b>${full}</b> · ${t('Année scolaire')} ${d.year || ''}</div>
     <div style="display:flex;justify-content:space-between;font-size:11px;margin:6px 0 8px"><span>${t('Établissement')} : <b>${up(d.name)}</b></span><span>${t('Discipline')} : <b>${up(d.discipline)}</b></span></div>
-    <table class="follow"><thead><tr><th rowspan="2">${t('Classe')}</th><th rowspan="2">${t('Matière')}</th><th rowspan="2">${t('Enseignant(s)')}</th><th colspan="3">${t('Leçons')}</th><th colspan="3">${t('Travaux pratiques')}</th><th colspan="3">${t('Digitalisation')}</th><th colspan="3">${t('Heures')}</th><th>${t('Effectif')}</th><th>${t('Évalués')}</th><th>${t('% évalués')}</th><th>${t('Moyenne ≥ 10')}</th><th>${t('Taux de réussite (%)')}</th></tr>
-      <tr><th>${t('Prév.')}</th><th>${t('Faites')}</th><th>%</th><th>${t('Prév.')}</th><th>${t('Faits')}</th><th>%</th><th>${t('Prév.')}</th><th>${t('Faits')}</th><th>%</th><th>${t('Prév.')}</th><th>${t('Faites')}</th><th>%</th><th>EFF</th><th>EVAL</th><th>%EVAL</th><th>≥10</th><th>%</th></tr></thead>
-      <tbody>${F.n ? html`${cyc(t('1er cycle'), F.g1, F.t1)}${cyc(t('2nd cycle'), F.g2, F.t2)}${tot(t('TOTAL GÉNÉRAL'), F.total, true)}` : html`<tr><td colspan="20">${t('Aucune classe')}</td></tr>`}</tbody></table>
-    <p style="font-size:9px;margin:6px 0 0">${t('Prév. = prévu pour la période (leçons du programme réparties selon les heures de cours ; heures dues d’après les emplois du temps). Faites = ce qui est réalisé, jamais au-delà du prévu. % = Faites ÷ Prév. Le total annuel est la somme des trimestres. Travaux pratiques et digitalisation : cumul depuis la rentrée face au prévu de l’année. Effectif, évalués, moyenne ≥ 10 et taux de réussite : saisis par l’enseignant le jour de l’évaluation et de la remédiation, séquences de la période cumulées (trimestre = ses deux séquences) ; case vide = pas encore saisi.')}</p>
+    <table class="follow"><thead><tr><th rowspan="2">${t('Classe')}</th><th rowspan="2">${t('Matière')}</th><th rowspan="2">${t('Enseignant(s)')}</th><th colspan="3">${t('Leçons')}</th>${noPr ? null : html`<th colspan="3">${t('Travaux pratiques')}</th>`}<th colspan="3">${t('Digitalisation')}</th><th colspan="3">${t('Heures')}</th><th>${t('Effectif')}</th><th>${t('Évalués')}</th><th>${t('% évalués')}</th><th>${t('Moyenne ≥ 10')}</th><th>${t('Taux de réussite (%)')}</th></tr>
+      <tr><th>${t('Prév.')}</th><th>${t('Faites')}</th><th>%</th>${noPr ? null : html`<th>${t('Prév.')}</th><th>${t('Faits')}</th><th>%</th>`}<th>${t('Prév.')}</th><th>${t('Faits')}</th><th>%</th><th>${t('Prév.')}</th><th>${t('Faites')}</th><th>%</th><th>EFF</th><th>EVAL</th><th>%EVAL</th><th>≥10</th><th>%</th></tr></thead>
+      <tbody>${F.n ? html`${cyc(t('1er cycle'), F.g1, F.t1)}${cyc(t('2nd cycle'), F.g2, F.t2)}${tot(t('TOTAL GÉNÉRAL'), F.total, true)}` : html`<tr><td colspan=${noPr ? 17 : 20}>${t('Aucune classe')}</td></tr>`}</tbody></table>
+    <p style="font-size:9px;margin:6px 0 0">${t('Prév. = ce qui devait être fait entre le début de la période et la date de la fiche (leçons du programme réparties selon les heures de cours ; heures dues d’après les emplois du temps). Faites = ce qui est réalisé, jamais au-delà du prévu. % = Faites ÷ Prév. : les mêmes chiffres que sur l’accueil et la fiche de l’inspection. Travaux pratiques : ceux de la fiche de progression dont la semaine est passée ; un TP est fait s’il a été saisi ou si une leçon placée après lui est terminée. Digitalisation : leçons et TP digitalisés sur les leçons et TP prévus. Effectif, évalués, moyenne ≥ 10 et taux de réussite : saisis par l’enseignant le jour de l’évaluation et de la remédiation, séquences de la période cumulées (trimestre = ses deux séquences) ; case vide = pas encore saisi.')}</p>
     <div class="sig"><div>${tid ? t('Enseignant(e)') : t('Animateur pédagogique')}<br /><b>${((ctx.teacher(tid || state.session.teacherId) || {}).name || '')}</b></div><div>${t('Censeur / Vice-Principal')}</div><div>${t('Proviseur / Principal')}</div></div></div>`;
 }
 
@@ -137,7 +137,7 @@ function Bilan({ ctx, p, S, facts, acts }) {
   const lateCls = ctx.teachers.flatMap(tc => classProgress(ctx, tc.id, minISO(p.pe, ctx.today)).filter(r => r.status === 'late' || r.status === 'slight').map(r => ({ ...r, who: tc.short || tc.name })));
   return html`<div class="paper">
     <${Letterhead} d=${d} hd=${hd} />
-    <h2>${t('Bilan du département')}</h2><div style="text-align:center;font-size:11px;margin-bottom:8px">${t('Du {a} au {b}', { a: fmt(p.ps, lang), b: fmt(p.pe, lang) })} · ${up(d.discipline)} · ${t('Année scolaire')} ${d.year || ''}</div>
+    <h2>${t('Bilan du département')}</h2><div style="text-align:center;font-size:11px;margin-bottom:8px">${t('Du {a} au {b}', { a: fmt(p.ps, lang), b: fmt(minISO(p.pe, ctx.today), lang) })} · ${up(d.discipline)} · ${t('Année scolaire')} ${d.year || ''}</div>
     <table><thead><tr><th>${t('Indicateur')}</th><th>${t('Fait')}</th><th>${t('Prévu')}</th><th>%</th><th>${t('Seuil')}</th></tr></thead><tbody>
       <tr><td style="text-align:left">${t('Couverture horaire')}</td><td>${num1(CB.doneH)} h</td><td>${num1(CB.planH)} h</td><td>${num1(CB.rateH)} %</td><td>80 %</td></tr>
       <tr><td style="text-align:left">${t('Couverture du programme (leçons)')}</td><td>${num1(CB.doneL)}</td><td>${num1(CB.planL)}</td><td>${num1(CB.rateL)} %</td><td>70 %</td></tr></tbody></table>
@@ -153,9 +153,9 @@ function Bilan({ ctx, p, S, facts, acts }) {
 
 export function Report() {
   useEffect(() => { fitPaper(); const f = () => fitPaper(); addEventListener('resize', f); return () => removeEventListener('resize', f); });
-  const ctx = makeCtx(viewData()), ap = isAP(), tid = currentTid();
+  const ctx = makeCtx(viewData()), ap = apView(), tid = currentTid();
   const [tab, setTab0] = useState(state.ui.rtab || 'sheet'), setTab = (v) => { setTab0(v); setUI({ rtab: v }); }, [edit, setEdit] = useState({ ft: null, ac: null });
-  const p = state.ui.rperiod && state.ui.rperiod.ps ? state.ui.rperiod : { kind: 'custom', ps: ctx.ys, pe: minISO(ctx.today, ctx.ye) };
+  const p = state.ui.rperiod && state.ui.rperiod.ps ? state.ui.rperiod : periodOf(ctx, 'term');   // par défaut : le trimestre en cours, comme l'accueil
   const S = stats(ctx, tid, p.ps, p.pe), Y = stats(ctx, tid, ctx.ys, p.pe);
   const who = tid ? (ctx.teacher(tid) || {}).name : '';
   const facts = edit.ft != null ? edit.ft : factorTexts(ctx, S), acts = edit.ac != null ? edit.ac : actionTexts(S);
@@ -163,7 +163,8 @@ export function Report() {
     <div class="export-bar noprint"><button class="btn accent" onClick=${() => window.print()}><${Icon} n="print" />${t('Imprimer PDF')}</button><button class="btn" onClick=${() => exportWord(document.querySelector('.paper'), 'rekort-' + ({ sheet: 'fiche-inspection', recap: 'fiche-pedagogique', bilan: 'bilan', evals: 'evaluations' }[tab] || 'fiche') + '-' + ctx.today)}><${Icon} n="download" />${t('Imprimer Word')}</button></div>
     <div class="noprint stack"><${YearBar} /><${ScopeBar} ctx=${ctx} />${ap && !ctx.assign.some(x => (+x.th || 0) + (+x.pr || 0) > 0) ? html`<a class="notice" href="#/settings/classes"><${Icon} n="alert" size="18" /><span>${t('Les leçons et heures prévues pour l’année ne sont pas encore renseignées : la colonne « prévues » de la fiche affiche 0. Touchez ici pour les saisir, classe par classe.')}</span></a>` : null}<div class="fcards" role="group" aria-label=${t('Quelle fiche ?')}>${[['sheet', t('Fiche de l’Inspection'), t('Heures faites et couverture du programme, classe par classe.')], ['recap', t('Fiche du Censorat (VP office)'), t('Suivi pédagogique : leçons, évaluations et remédiations.')], ...(ap ? [['bilan', t('Bilan de l’animateur'), t('État du département : heures, progression, résultats.')]] : [])].map(([id, title, sub]) => html`<button class=${'fcard' + (tab === id ? ' on' : '')} aria-pressed=${tab === id} onClick=${() => setTab(id)}><span class="f-mini"><i></i><i></i><i></i></span><span class="grow"><b>${title}</b><small>${sub}</small></span>${tab === id ? html`<${Icon} n="check" size="20" />` : html`<${Icon} n="right" size="20" />`}</button>`)}</div>
       <div class="card"><div class="card-h"><h3>${t('Période demandée par l’inspecteur')}</h3></div><${PeriodBar} ctx=${ctx} period=${p} onChange=${(np) => { setUI({ rperiod: np }); setEdit({ ft: null, ac: null }); }} />
-        <div class="row" style="margin-top:10px"><button class="btn soft sm" onClick=${() => setUI({ rperiod: { kind: 'custom', ps: ctx.ys, pe: minISO(ctx.today, ctx.ye) } })}>${t('De la rentrée à aujourd’hui')}</button></div></div>
+        <div class="row" style="margin-top:10px"><button class="btn soft sm" onClick=${() => setUI({ rperiod: periodOf(ctx, 'term') })}>${t('Ce trimestre')}</button><button class="btn soft sm" onClick=${() => setUI({ rperiod: { kind: 'custom', ps: ctx.ys, pe: minISO(ctx.today, ctx.ye) } })}>${t('De la rentrée à aujourd’hui')}</button></div>
+        <p class="hint" style="margin-top:8px">${t('Les trois fiches et l’accueil donnent les mêmes chiffres pour la même période : ce qui est fait, comparé à ce qui devait l’être à la date de la fiche.')}</p></div>
       ${S.alerts.length ? html`<div class="err">${S.alerts.map(a => a.kind === 'hours' ? t('Couverture horaire sous 80 % : mesures correctives obligatoires.') : a.kind === 'lessons' ? t('Couverture du programme sous 70 % : plan de remédiation.') : t('Taux de réussite sous 40 %.')).join(' ')}</div>` : null}
       ${tab === 'sheet' ? html`<div class="card"><div class="card-h"><h3>${t('Commentaires de la fiche')}</h3><button class="btn soft sm" onClick=${() => setEdit({ ft: null, ac: null })}><${Icon} n="refresh" />${t('Régénérer')}</button></div>
         <div class="grid2"><div class="field"><label>${t('Facteurs d’écart')}</label><textarea class="input" rows="5" value=${facts} onInput=${(e) => setEdit({ ...edit, ft: e.target.value })}></textarea></div><div class="field"><label>${t('Actions correctives')}</label><textarea class="input" rows="5" value=${acts} onInput=${(e) => setEdit({ ...edit, ac: e.target.value })}></textarea></div></div><p class="hint" style="margin-top:8px">${t('Texte proposé automatiquement ; vous pouvez le modifier avant d’imprimer.')}</p></div>` : null}</div>

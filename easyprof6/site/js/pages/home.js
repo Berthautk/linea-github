@@ -5,11 +5,11 @@ import { downloadBackup, lastBackup } from '../exports.js';
 import { WaButtons } from '../whatsapp.js';
 import { t, getLang } from '../i18n.js';
 import { Icon } from '../icons.js';
-import { Bar, Chip, Empty, Seg, Field, statusChip, num1 } from '../ui.js';
+import { Bar, Chip, Empty, Seg, Field, statusChip, num1, Modal, openModal, closeModal } from '../ui.js';
 import { BarChart, ProgressChart, TermChart } from '../charts.js';
 import { makeCtx, yearsOf, compareYears, stats, overall, noTimetable, dueRange, cumulative, byTerm, activity, lagStatus, pct, periodOf, classProgress, series, todaySlots, factors, gapReport, coverTotals } from '../calc.js';
 import { PeriodBar, ScopeBar, TodayCard, currentTid, periodLabel, unitFor, viewData, YearBar } from '../widgets.js';
-import { state, setUI, isAP, myId, me, getScope, setScope } from '../store.js';
+import { state, setUI, isAP, apView, myId, me, getScope, setScope } from '../store.js';
 import { saveDept } from '../actions.js';
 import { openReminder } from '../reminder.js';
 import { record, absent, openRound, askDone } from './week.js';
@@ -201,14 +201,18 @@ function RemindInvite({ ctx }) {
   const me = myId(), tc = ctx.teacher(me);
   if (hide || !tc || !(tc.slots || []).some(sl => +sl.h > 0)) return null;
   const done = () => { try { localStorage.setItem(ASK, '1'); } catch { } setHide(true); };
-  return html`<div class="card stack" style="border:2px solid var(--apricot)"><div class="card-h"><h3>⏰ ${t('Un rappel le soir de vos jours de cours ?')}</h3><button class="btn ghost sm" onClick=${done}>${t('Plus tard')}</button></div>
-    <${ReminderSetup} ctx=${ctx} tid=${me} onDone=${done} /></div>`;
+  // une ligne discrète (la maquette n'a pas de grande carte) ; le réglage complet s'ouvre dans une fenêtre, et reste dans « Moi »
+  return html`<div class="tcard link-row remind"><span class="m-ic"><${Icon} n="bell" size="20" /></span><span class="grow"><b>${t('Un rappel le soir de vos jours de cours ?')}</b></span>
+    <button class="btn sm accent" onClick=${() => openEvening(ctx, done)}>${t('Activer')}</button><button class="btn ghost sm" onClick=${done}>${t('Plus tard')}</button></div>`;
+}
+export function openEvening(ctx, onDone) {
+  openModal(() => html`<${Modal} title=${t('Rappel du soir')} onClose=${closeModal}><${ReminderSetup} ctx=${ctx} tid=${myId()} onDone=${() => { closeModal(); onDone && onDone(); }} /><//>`);
 }
 
 export function Home({ full } = {}) {
-  const ctx = makeCtx(viewData()), live = makeCtx(state.data), past = !!state.ui.year, lang = getLang(), ap = isAP();
+  const ctx = makeCtx(viewData()), live = makeCtx(state.data), past = !!state.ui.year, lang = getLang(), ap = apView();
   if (!ap && !past && !full) return html`<${TeacherHome} ctx=${ctx} live=${live} extras=${html`<${BackupNag} /><${RemindInvite} ctx=${live} />`} />`;   // enseignant : accueil simplifié
-  if (ap && !past && !full) return html`<${ApToday} live=${live} extras=${html`<${Welcome} ctx=${live} /><${ToCheck} ctx=${live} /><${BackupNag} /><${RemindInvite} ctx=${live} />`} />`;   // animateur : le pouls du département
+  if (ap && !past && !full) return html`<${ApToday} live=${live} extras=${html`<${BackupNag} /><${RemindInvite} ctx=${live} />`} />`;   // animateur : le pouls du département
   const tid = currentTid(), scope = getScope();
   const p = state.ui.period && state.ui.period.ps ? state.ui.period : periodOf(ctx, (state.ui.period && state.ui.period.kind) || 'term');
   const S = stats(ctx, tid, p.ps, p.pe), Y = stats(ctx, tid, ctx.ys, minISO(ctx.today, ctx.ye));
@@ -233,17 +237,16 @@ export function Home({ full } = {}) {
         ${ap ? html`<div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" href="#/settings/team">${t('Saisir les emplois du temps')}</a><a class="btn soft sm" href="#/settings/data">${t('J’ai un fichier : l’importer')}</a></div>` : null}
         <a class="notice" href=${ap ? '#/settings/team' : '#/home'}><${Icon} n="alert" size="18" /><span>${ap ? t('Emploi du temps manquant : {n}. Sans lui, les heures dues et les pourcentages ne peuvent pas être calculés.', { n: noTT.map(x => x.short || x.name).join(', ') }) : t('Votre emploi du temps n’est pas encore renseigné : demandez à votre animateur pédagogique de l’ajouter.')}</span></a>`
       : S.due || S.hours ? html`<div class="row" style="align-items:flex-end;gap:18px"><div><div style="font-size:44px;font-weight:800;line-height:1">${mode === 'L' ? (denL ? num1(C.rateL) + ' %' : S.lessonsDone) : den ? num1(C.rateH) + ' %' : num1(S.hours) + ' h'}</div><div class="sub">${mode === 'L' ? t('des leçons prévues sont faites') : t('des heures prévues sont faites')} · ${periodLabel(p, ctx)}</div></div><div class="grow"></div>${st !== 'none' ? statusChip(st) : null}</div>
-      <${Bar} value=${mode === 'L' ? C.rateL : C.rateH} /><div class="sub">${mode === 'L' ? t('{h} leçons faites sur {f} prévues sur cette période', { h: num1(C.doneL), f: num1(denL) }) : t('{h} h faites sur {f} h prévues sur cette période', { h: num1(C.doneH), f: num1(den) })}</div>
-      ${mode === 'L' ? (S.lessonsPlanned ? html`<div class="sub" style="color:#fff"><b>${t('Rythme à ce jour : {r} %', { r: num1(S.rateL) })}</b> · ${t('{h} leçons faites sur {d} qui devaient l’être déjà (minimum {m} %)', { h: S.lessonsDone, d: num1(S.lessonsPlanned), m: THRESHOLDS.lessons })}</div>` : null)
-        : S.due ? html`<div class="sub" style="color:#fff"><b>${t('Rythme à ce jour : {r} %', { r: num1(S.rate) })}</b> · ${t('{h} h faites sur {d} h qui devaient l’être déjà (minimum {m} %)', { h: num1(S.hours), d: num1(S.due), m: THRESHOLDS.hours })}</div>` : null}`
+      <${Bar} value=${mode === 'L' ? C.rateL : C.rateH} /><div class="sub">${mode === 'L' ? t('{h} leçons faites sur {f} prévues à ce jour', { h: num1(C.doneL), f: num1(denL) }) : t('{h} h faites sur {f} h prévues à ce jour', { h: num1(C.doneH), f: num1(den) })}</div>
+`
         : html`<p style="font-size:15px;max-width:34em">${ap && !tid ? t('Bienvenue dans votre département. Suivez les étapes ci-dessous : dès que les emplois du temps et les premières saisies seront là, vos statistiques apparaîtront ici.') : t('Vos statistiques apparaîtront ici dès que votre emploi du temps sera renseigné et que vous aurez saisi vos premiers cours.')}</p>`}</div>
     ${ap && empty ? html`<${Setup} ctx=${ctx} />` : ap && scope === 'dept' ? html`<${Setup} ctx=${ctx} />` : null}
     ${ap && ctx.teachers.length > 1 && dow(ctx.today) === 5 ? html`<${FridayRound} ctx=${ctx} />` : null}
     <${Alerts} S=${unreliable ? { ...S, alerts: S.alerts.filter(a => a.kind !== 'hours') } : S} />
     <div class="kpis">
-      <div class=${'kpi ' + (!unreliable && S.due && S.rate < THRESHOLDS.hours ? 'bad' : '')}><span class="l">${t('Heures faites')}</span><span class="v">${num1(S.hours)}<small>${unreliable ? ' h' : ' / ' + num1(S.due) + ' h'}</small></span><${Bar} value=${unreliable ? 0 : S.rate} tone=${!unreliable && S.due && S.rate < THRESHOLDS.hours ? 'bad' : ''} /><span class="s">${S.gap >= 0 ? t('+{n} h par rapport aux heures dues', { n: num1(S.gap) }) : t('{n} h par rapport aux heures dues', { n: num1(S.gap) })}</span></div>
-      <div class=${'kpi ' + (S.lessonsPlanned && S.rateL < THRESHOLDS.lessons ? 'bad' : '')}><span class="l">${t('Leçons')}</span><span class="v">${S.lessonsDone}<small> / ${num1(S.lessonsPlanned)}</small></span><${Bar} value=${S.rateL} tone=${S.lessonsPlanned && S.rateL < THRESHOLDS.lessons ? 'bad' : ''} /><span class="s">${S.planned ? (lag > 1 ? t('Retard de {n} leçon(s)', { n: num1(lag) }) : lag <= -1.5 ? t('Avance de {n} leçon(s)', { n: num1(-lag) }) : t('Au rythme prévu')) : t('Aucun plan de leçons défini')}</span></div>
-      <div class="kpi"><span class="l">${t('Sur l’année')}</span><span class="v">${num1(Y.rateYL)}<small> % ${t('des leçons')}</small></span><${Bar} value=${Y.rateYL} /><span class="s">${t('{d} leçons sur {p} prévues dans l’année', { d: Y.lessonsDone, p: Math.round(Y.planYear.lessons) })} · ${t('heures : {h} h sur {ph} h ({r} %)', { h: num1(Y.hours), ph: num1(Y.planYear.hours), r: num1(Y.rateYH) })}</span></div>
+      <div class=${'kpi ' + (!unreliable && S.due && S.rate < THRESHOLDS.hours ? 'bad' : '')}><span class="l">${t('Heures faites')}</span><span class="v">${num1(unreliable ? S.hours : C.doneH)}<small>${unreliable ? ' h' : ' / ' + num1(C.planH) + ' h'}</small></span><${Bar} value=${unreliable ? 0 : S.rate} tone=${!unreliable && S.due && S.rate < THRESHOLDS.hours ? 'bad' : ''} /><span class="s">${S.gap >= 0 ? t('+{n} h par rapport aux heures dues', { n: num1(S.gap) }) : t('{n} h par rapport aux heures dues', { n: num1(S.gap) })}</span></div>
+      <div class=${'kpi ' + (S.lessonsPlanned && S.rateL < THRESHOLDS.lessons ? 'bad' : '')}><span class="l">${t('Leçons')}</span><span class="v">${num1(C.doneL)}<small> / ${num1(C.planL)}</small></span><${Bar} value=${S.rateL} tone=${S.lessonsPlanned && S.rateL < THRESHOLDS.lessons ? 'bad' : ''} /><span class="s">${S.planned ? (lag > 1 ? t('Retard de {n} leçon(s)', { n: num1(lag) }) : lag <= -1.5 ? t('Avance de {n} leçon(s)', { n: num1(-lag) }) : t('Au rythme prévu')) : t('Aucun plan de leçons défini')}</span></div>
+      <div class="kpi"><span class="l">${t('Sur l’année')}</span><span class="v">${num1(Y.rateYL)}<small> % ${t('des leçons')}</small></span><${Bar} value=${Y.rateYL} /><span class="s">${t('{d} leçons sur {p} prévues dans l’année', { d: num1(Y.Y.CY.doneL), p: num1(Y.Y.YP.planL) })} · ${t('heures : {h} h sur {ph} h ({r} %)', { h: num1(Y.Y.CY.doneH), ph: num1(Y.Y.YP.planH), r: num1(Y.rateYH) })}</span></div>
       <div class="kpi"><span class="l">${tid ? t('Mon état') : t('État du département')}</span><span class="v" style="font-size:22px;padding-top:4px">${statusChip(st)}</span><span class="s">${tid ? (worst ? t('Le plus en retard : {c} ({n} leçon(s))', { c: worst.name, n: num1(worst.lag) }) : t('Aucun retard marquant')) : (lateTeachers ? t('{n} collègue(s) en retard', { n: lateTeachers }) : t('Aucun collègue en retard'))}</span></div>
     </div>
     ${data.length > 1 && data.some(d => d.due || d.done) ? html`<div class="card"><div class="card-h"><h3>${unitFor(p) === 'day' ? t('Heures par jour') : unitFor(p) === 'month' ? t('Heures par mois') : t('Heures par semaine')}</h3><div class="legend"><span><i style="background:var(--sand);border:1.5px solid var(--line)"></i>${t('dues')}</span><span><i style="background:var(--teal)"></i>${t('faites')}</span></div></div><${BarChart} data=${data} unit=${unitFor(p)} /></div>` : null}

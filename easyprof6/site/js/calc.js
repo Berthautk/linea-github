@@ -2,7 +2,7 @@
 // Fonctions pures : aucune dépendance à l'écran. `state` = { dept, teachers, classes, assign, regul, entries }.
 import { dow, eachDay, addDays, minISO, maxISO, diffDays, mondayOf, monthStart, monthEnd, addMonths, todayISO, endFor, timeToMin } from './dates.js';
 import { reasonOf, isLessonType, THRESHOLDS } from './consts.js';
-import { seqResults, cumulate, evalWeeks } from './progress.js';
+import { seqResults, cumulate, evalWeeks, planOf } from './progress.js';
 
 export const r1 = (x) => Math.round(x * 10) / 10;
 export const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
@@ -177,13 +177,16 @@ export function stats(ctx, tid, ps, pe) {
     }
   }
   for (const k of ['hours', 'due', 'dueFull', 'lessonsPlanned', 'lessonsFull', 'lessonsDone', 'excused', 'absent', 'closed', 'revisionH', 'orientationH', 'assessH', 'regul', 'regulL']) S[k] = r1(S[k]);
-  S.gap = r1(S.hours - S.due); S.rate = pct(S.hours, S.due);
-  S.lessonGap = r1(S.lessonsDone - S.lessonsPlanned); S.rateL = pct(S.lessonsDone, S.lessonsPlanned);
-  S.rateYH = pct(S.hours, S.planYear.hours); S.rateYL = pct(S.lessonsDone, S.planYear.lessons);
+  // taux : la même règle que les fiches (coverTotals : prévu à ce jour, chaque classe plafonnée à 100 %)
+  const C = coverTotals(ctx, ps, pe, tid); S.C = C;
+  S.gap = r1(S.hours - S.due); S.rate = C.planH ? C.rateH : pct(S.hours, S.due);
+  S.lessonGap = r1(S.lessonsDone - S.lessonsPlanned); S.rateL = C.planL ? C.rateL : pct(S.lessonsDone, S.lessonsPlanned);
+  const Y = yearCover(ctx, tid, minISO(pe, ctx.today)); S.Y = Y;
+  S.rateYH = Y.YP.planH ? Y.yH : pct(S.hours, S.planYear.hours); S.rateYL = Y.YP.planL ? Y.yL : pct(S.lessonsDone, S.planYear.lessons);
   S.successRate = S.evaluated ? pct(S.passed, S.evaluated) : null;
   S.alerts = [];
   if (S.due > 0 && S.rate < THRESHOLDS.hours) S.alerts.push({ kind: 'hours', value: S.rate, threshold: THRESHOLDS.hours });
-  if (S.lessonsPlanned > 0 && S.rateL < THRESHOLDS.lessons) S.alerts.push({ kind: 'lessons', value: S.rateL, threshold: THRESHOLDS.lessons });
+  if ((C.planL || S.lessonsPlanned) > 0 && S.rateL < THRESHOLDS.lessons) S.alerts.push({ kind: 'lessons', value: S.rateL, threshold: THRESHOLDS.lessons });
   if (S.successRate != null && S.successRate < THRESHOLDS.success) S.alerts.push({ kind: 'success', value: S.successRate, threshold: THRESHOLDS.success });
   return S;
 }
@@ -388,26 +391,71 @@ export function recap(ctx, ps, pe) {
  *  - leçons prévues = part du programme de la classe qui revient à la période (réparties selon les heures de cours ; arrondies de façon que les trimestres s'additionnent exactement au programme de l'année) ;
  *  - heures prévues = heures dues par l'emploi du temps sur toute la période ;
  *  - « faites » = ce qui est saisi (régularisations comprises), PLAFONNÉ au prévu : une classe ne dépasse jamais 100 % ; `rawL`/`rawH` gardent le brut pour signaler un dépassement. */
-export function coverCells(ctx, ps, pe, tid = null) {
-  const cells = [], prev = addDays(ps, -1);
+export function coverCells(ctx, ps, pe, tid = null, opt = {}) {
+  // Une seule règle partout (accueil, tableau de bord, fiches) : « prévu » = ce qui devait être fait entre le début de la période et AUJOURD'HUI
+  // (une période qui n'est pas finie n'est jamais comparée à sa fin) ; opt.full = toute la période (programme de l'année, par exemple).
+  const cells = [], prev = addDays(ps, -1), cut = opt.full ? pe : minISO(pe, ctx.today);
+  if (cut < ps) return cells;
   for (const t of ctx.teachers) {
     if (tid && t.id !== tid) continue;
-    const full = dueRange(ctx, t.id, ps, pe), done = doneRange(ctx, t.id, ps, pe), yr = yearDue(ctx, t.id).byClass;
+    const full = dueRange(ctx, t.id, ps, cut), done = doneRange(ctx, t.id, ps, cut), yr = yearDue(ctx, t.id).byClass;
     const mine = ctx.assign.filter(a => a.teacherId === t.id);
     const cum = (a, d) => { if (d < ctx.ys) return 0; const y = yr[a.classId] || 0; return y ? Math.round((+a.th || 0) * (dueRange(ctx, t.id, ctx.ys, minISO(d, ctx.ye)).byClass[a.classId] || 0) / y) : 0; };
     for (const cid of new Set([...mine.map(a => a.classId), ...Object.keys(full.byClass), ...Object.keys(done.byClass)])) {
       if (!ctx.cls(cid)) continue;
       const a = mine.find(x => x.classId === cid), d = done.byClass[cid] || { hours: 0, theory: new Set() };
-      let rl = 0, rh = 0; for (const r of ctx.regul) if (r.teacherId === t.id && r.classId === cid) { const sh = regulShare(r, ps, pe); rl += (+r.lessons || 0) * sh; rh += (+r.h || 0) * sh; }
-      const planL = a ? Math.max(0, cum(a, minISO(pe, ctx.ye)) - cum(a, prev)) : 0, planH = full.byClass[cid] || 0, rawL = d.theory.size + rl, rawH = d.hours + rh;
-      cells.push({ tid: t.id, cid, planL, rawL, doneL: Math.min(rawL, planL), planH, rawH, doneH: Math.min(rawH, planH) });
+      let rl = 0, rh = 0; for (const r of ctx.regul) if (r.teacherId === t.id && r.classId === cid) { const sh = regulShare(r, ps, cut); rl += (+r.lessons || 0) * sh; rh += (+r.h || 0) * sh; }
+      const planL = a ? Math.max(0, cum(a, minISO(cut, ctx.ye)) - cum(a, prev)) : 0, planH = full.byClass[cid] || 0, rawL = d.theory.size + rl, rawH = d.hours + rh;
+      const P = practicalCover(ctx, t.id, cid, a, ps, cut), dg = digitalCount(ctx, t.id, cid, ps, cut), planDg = planL + P.plan;
+      cells.push({ tid: t.id, cid, planL, rawL, doneL: Math.min(rawL, planL), planH, rawH, doneH: Math.min(rawH, planH), planPr: P.plan, donePr: P.done, planDg, rawDg: dg, doneDg: Math.min(dg, planDg) });
     }
   }
   return cells;
 }
-const sumCells = (list) => { const o = list.reduce((a, c) => ({ planL: a.planL + c.planL, doneL: a.doneL + c.doneL, rawL: a.rawL + c.rawL, planH: a.planH + c.planH, doneH: a.doneH + c.doneH, rawH: a.rawH + c.rawH }), { planL: 0, doneL: 0, rawL: 0, planH: 0, doneH: 0, rawH: 0 }); return { ...o, rateL: pct(o.doneL, o.planL), rateH: pct(o.doneH, o.planH) }; };
+
+/** Travaux pratiques d'une classe sur [ps, cut], d'après la fiche de progression :
+ *  prévus = TP dont la semaine prévue tombe dans la période ; faits = parmi eux, ceux saisis comme TP OU « dépassés » :
+ *  une leçon placée APRÈS le TP dans la fiche est terminée, donc le TP a été couvert (on ne peut pas être à la leçon 5 sans avoir fait les TP d'avant).
+ *  Sans fiche (Sixth, classe libre) : le nombre de TP de la classe (réglages), réparti selon les heures de cours, et les TP saisis. */
+export function practicalCover(ctx, tid, cid, a, ps, cut) {
+  if (!a || ctx.dept.noPr) return { plan: 0, done: 0 };
+  const es = (ctx.byTeacher[tid] || []).filter(e => e.classId === cid && e.date && e.date <= cut && e.type !== 'absence');
+  const plan = planOf(ctx, a, ctx.cls(cid)), items = plan.filter(x => x.k === 'p');
+  if (items.length && items.some(x => x.date)) {
+    const lessonDate = {}, prDate = {};
+    for (const e of es) {
+      if (e.type === 'lesson' && e.n != null && e.done !== false && (!lessonDate[e.n] || e.date < lessonDate[e.n])) lessonDate[e.n] = e.date;
+      if (e.type === 'practical' && e.n != null && (!prDate[e.n] || e.date < prDate[e.n])) prDate[e.n] = e.date;
+    }
+    let later = ''; const covered = {};
+    for (let i = plan.length - 1; i >= 0; i--) {   // on remonte la fiche : date la plus ancienne d'une leçon terminée placée après chaque TP
+      const x = plan[i];
+      if (x.k === 'l' && lessonDate[x.n] && (!later || lessonDate[x.n] < later)) later = lessonDate[x.n];
+      if (x.k === 'p') covered[x.n] = [prDate[x.n], later].filter(Boolean).sort()[0] || '';
+    }
+    if (+a.n0 > 1) { for (const x of plan) { if (x.k === 'l') break; if (x.k === 'p' && !covered[x.n]) covered[x.n] = ctx.ys; } }   // programme repris en cours d'année : TP d'avant déjà faits
+    // TP saisis sans numéro : ils couvrent, dans l'ordre de la fiche, les premiers TP pas encore couverts
+    for (const e of es.filter(e => e.type === 'practical' && e.n == null).sort((x, y) => (x.date < y.date ? -1 : 1))) { const x = items.find(i => !covered[i.n]); if (x) covered[x.n] = e.date; }
+    const due = items.filter(x => x.date && addDays(x.date, 5) >= ps && x.date <= cut);   // semaine prévue (lundi → samedi) qui touche la période
+    return { plan: due.length, done: due.filter(x => covered[x.n] && covered[x.n] <= cut).length };
+  }
+  const total = +a.pr || 0; if (!total) return { plan: 0, done: 0 };
+  const y = yearDue(ctx, tid).byClass[cid] || 0, part = dueRange(ctx, tid, ps, cut).byClass[cid] || 0;
+  const pl = y ? Math.round(total * part / y) : 0, did = new Set(es.filter(e => e.type === 'practical' && e.date >= ps).map(e => e.n != null ? e.n : e.id)).size;
+  return { plan: pl, done: Math.min(pl, did) };
+}
+/** Leçons, TP et further study digitalisés (une fois chacun) sur [ps, cut]. */
+export function digitalCount(ctx, tid, cid, ps, cut) {
+  const s = new Set();
+  for (const e of ctx.byTeacher[tid] || []) if (e.classId === cid && e.digital && e.date >= ps && e.date <= cut && e.type !== 'absence') s.add(e.type + '|' + (e.n != null ? e.n : e.id));
+  return s.size;
+}
+const sumCells = (list) => { const K = ['planL', 'doneL', 'rawL', 'planH', 'doneH', 'rawH', 'planPr', 'donePr', 'planDg', 'doneDg', 'rawDg']; const o = list.reduce((a, c) => { for (const k of K) a[k] += c[k] || 0; return a; }, Object.fromEntries(K.map(k => [k, 0])));
+  return { ...o, rateL: pct(o.doneL, o.planL), rateH: pct(o.doneH, o.planH), ratePr: pct(o.donePr, o.planPr), rateDg: pct(o.doneDg, o.planDg) }; };
 /** Totaux de couverture (accueil) sur [ps,pe], pour un enseignant ou pour tout le département. */
-export function coverTotals(ctx, ps, pe, tid = null) { return sumCells(coverCells(ctx, ps, pe, tid)); }
+export function coverTotals(ctx, ps, pe, tid = null, opt) { return sumCells(coverCells(ctx, ps, pe, tid, opt)); }
+/** Situation sur l'année (fiche d'inspection, tableau de bord) : fait depuis la rentrée ÷ programme de TOUTE l'année. */
+export function yearCover(ctx, tid, pe = ctx.today) { const CY = coverTotals(ctx, ctx.ys, pe, tid), YP = coverTotals(ctx, ctx.ys, ctx.ye, tid, { full: true }); return { CY, YP, yH: pct(CY.doneH, YP.planH), yL: pct(CY.doneL, YP.planL) }; }
 
 /** Fiche pédagogique de suivi (censorat / délégation) : une ligne par classe, sur la période demandée (trimestre, année…).
  *  Leçons et heures : « prévu » et « fait » de coverCells, donc jamais plus de 100 % par classe, et les totaux sont les mêmes que sur l'accueil. */
@@ -420,22 +468,21 @@ export function followUp(ctx, ps, pe, tid = null) {
   const mineCls = tid ? new Set([...ctx.assign.filter(a => a.teacherId === tid).map(a => a.classId), ...cells.filter(x => x.rawL || x.rawH || x.planH).map(x => x.cid)]) : null;
   const rows = ctx.classes.filter(c => !mineCls || mineCls.has(c.id)).map(c => {
     const A = ctx.assign.filter(a => a.classId === c.id && (!tid || a.teacherId === tid)), cc = sumCells(byClass[c.id] || []), ids = tid ? new Set([tid]) : new Set([...A.map(a => a.teacherId), ...(byClass[c.id] || []).filter(x => x.rawL || x.rawH).map(x => x.tid)]);
-    const pr = new Set(); let digital = 0, lastEval = null;
+    let lastEval = null;
     for (const t of ctx.teachers) { if (tid && t.id !== tid) continue; for (const e of ctx.byTeacher[t.id] || []) {
-      if (e.classId !== c.id || e.type === 'absence' || !e.date || e.date < ctx.ys || e.date > pe) continue;
-      if (e.digital) digital++; if (e.type === 'practical') pr.add(t.id + '|' + (e.n != null ? e.n : e.id));
-      if (e.date >= ps && !e.res && e.eval && +e.eval.evaluated > 0 && (!lastEval || e.date >= lastEval.date)) lastEval = { date: e.date, evaluated: +e.eval.evaluated, passed: +e.eval.passed || 0 };
+      if (e.classId !== c.id || e.type === 'absence' || !e.date || e.date < ps || e.date > pe) continue;
+      if (!e.res && e.eval && +e.eval.evaluated > 0 && (!lastEval || e.date >= lastEval.date)) lastEval = { date: e.date, evaluated: +e.eval.evaluated, passed: +e.eval.passed || 0 };
     } }
     // évaluations de la classe (même chiffres pour tous ses enseignants) : cumul des séquences de la période (trimestre = séquences 1 + 2)
     const seqs = Object.entries(SEQ[c.id] || {}).filter(([q, r]) => inPeriod(q, r)).map(([, r]) => r), cum = cumulate(seqs);
-    const planPr = A.reduce((x, a) => x + (+a.pr || 0), 0), size = seqs.length ? Math.max(...seqs.map(r => r.cf + r.cg)) : 0, eff = size || +((c.effectif || {}).total) || 0;
+    const size = seqs.length ? Math.max(...seqs.map(r => r.cf + r.cg)) : 0, eff = size || +((c.effectif || {}).total) || 0;
     const hasEv = seqs.length > 0 || !!lastEval;
     const ev = seqs.length ? cum.comp : lastEval ? lastEval.evaluated : 0, ok = seqs.length ? cum.pass : lastEval ? lastEval.passed : 0, evBase = eff * Math.max(1, seqs.length);
     return { id: c.id, name: c.name, cycle: c.cycle, teachers: [...ids].map(i => (ctx.teacher(i) || {}).short || (ctx.teacher(i) || {}).name || '').filter(Boolean),
-      planL: cc.planL, doneL: cc.doneL, rawL: cc.rawL, planH: cc.planH, doneH: cc.doneH, rawH: cc.rawH, planPr, pr: Math.min(pr.size, planPr), digital: Math.min(digital, planPr), eff, ev, ok, evBase, hasEv: hasEv ? 1 : 0, nSeq: seqs.length, remed: cum.remed };
+      planL: cc.planL, doneL: cc.doneL, rawL: cc.rawL, planH: cc.planH, doneH: cc.doneH, rawH: cc.rawH, planPr: cc.planPr, pr: cc.donePr, planDg: cc.planDg, digital: cc.doneDg, eff, ev, ok, evBase, hasEv: hasEv ? 1 : 0, nSeq: seqs.length, remed: cum.remed };
   });
-  const fin = (r) => ({ ...r, rateL: pct(r.doneL, r.planL), rateH: pct(r.doneH, r.planH), ratePr: pct(r.pr, r.planPr), rateDg: pct(r.digital, r.planPr), rateEv: Math.min(100, pct(r.ev, r.evBase || r.eff)), rateOk: pct(r.ok, r.ev) });
-  const KEYS = ['planL', 'doneL', 'rawL', 'planH', 'doneH', 'rawH', 'planPr', 'pr', 'digital', 'eff', 'ev', 'ok', 'evBase', 'hasEv', 'remed'];
+  const fin = (r) => ({ ...r, rateL: pct(r.doneL, r.planL), rateH: pct(r.doneH, r.planH), ratePr: pct(r.pr, r.planPr), rateDg: pct(r.digital, r.planDg), rateEv: Math.min(100, pct(r.ev, r.evBase || r.eff)), rateOk: pct(r.ok, r.ev) });
+  const KEYS = ['planL', 'doneL', 'rawL', 'planH', 'doneH', 'rawH', 'planPr', 'pr', 'planDg', 'digital', 'eff', 'ev', 'ok', 'evBase', 'hasEv', 'remed'];
   const sum = (list) => fin(list.reduce((a, r) => { for (const k of KEYS) a[k] += r.hasEv || (k !== 'ev' && k !== 'ok' && k !== 'evBase') ? r[k] : 0; return a; }, Object.fromEntries(KEYS.map(k => [k, 0]))));
   const all = rows.map(fin), g1 = all.filter(r => r.cycle !== '2nd'), g2 = all.filter(r => r.cycle === '2nd');
   return { g1, g2, t1: sum(g1), t2: sum(g2), total: sum(all), over: all.filter(r => r.rawL > r.planL + 0.05 || r.rawH > r.planH + 0.05), n: all.length };
@@ -480,7 +527,7 @@ export function compareYears(data, tid, today) {
     const ctx = makeCtx(dataForYear(data, year), today), rows = ctx.terms.map(tm => ({ id: tm.id, name: tm.name, ps: tm.start, pe: tm.end })).concat(ctx.terms.length ? [{ id: 'Y', name: 'Année', ps: ctx.ys, pe: ctx.ye }] : []);
     return { year, cells: rows.map(r => {
       const S = stats(ctx, tid, r.ps, r.pe), started = r.ps <= today;
-      return { id: r.id, name: r.name, started, hours: S.hours, dueH: S.dueFull, rateH: started ? pct(S.hours, r.pe < today ? S.dueFull : S.due) : null, lessons: S.lessonsDone, dueL: S.lessonsFull, rateL: started ? pct(S.lessonsDone, r.pe < today ? S.lessonsFull : S.lessonsPlanned) : null };
+      return { id: r.id, name: r.name, started, hours: S.hours, dueH: S.dueFull, rateH: started ? S.rate : null, lessons: S.lessonsDone, dueL: S.lessonsFull, rateL: started ? S.rateL : null };   // même règle que partout ailleurs
     }) };
   });
 }

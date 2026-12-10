@@ -18,7 +18,7 @@ await step('A. Inscription et configuration par l’animateur', async () => {
   const p = await newPage(browser, url, { clock: MON }); apPage = p.page; apErrs = p.errs;
   const code = await signup(apPage);
   ok(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code), 'A1 code de récupération au bon format : ' + code);
-  ok(/Bonjour, Emmanuel/.test(await tx(apPage, '.hello')) && /Pour bien démarrer/.test(await apPage.innerText('body')), 'A2 accueil : salut par le prénom + liste « Pour bien démarrer »');
+  ok(/Département de/.test(await tx(apPage, '.top .who')) && /KAMDEM Emmanuel \(Animateur\)/.test(await tx(apPage, '.top .who')) && /Pour bien démarrer/.test(await apPage.innerText('body')), 'A2 accueil : département + nom de l’animateur + liste « Pour bien démarrer »');
   await go(apPage, url, '#/settings/classes');
   for (const [name, cycle] of [['Form 3 A', '1er'], ['Lower Sixth Arts', '2nd']]) {
     await apPage.getByRole('button', { name: /nouvelle classe/i }).click();
@@ -63,11 +63,12 @@ await step('B. Le collègue se connecte et saisit', async () => {
   ok(/Semaine de la séquence 1/.test(body), 'B1b semaine d’évaluation harmonisée (12–16 oct.) signalée sur l’accueil');
   await tp.getByRole('button', { name: /Saisir ce cours/ }).click(); await tp.waitForSelector('.sheet .quick');
   ok(/Quelle séquence/.test(await tp.innerText('.sheet')), 'B2d pendant la semaine d’évaluation, « Évaluation » est proposée d’office');
-  await tp.locator('.sheet .tiles button', { hasText: 'Leçon' }).first().click();
+  await tp.locator('.sheet .tiles3 button', { hasText: 'Leçon' }).first().click();
+  ok(/La leçon était-elle digitalisée/.test(await tp.innerText('.sheet')), 'B2e la question « La leçon était-elle digitalisée ? » est posée'); await tp.locator('.sheet .yn button', { hasText: /^Non$/ }).first().click();
   ok(/Quelle classe/.test(await tp.innerText('.sheet')) && /Quelle leçon/.test(await tp.innerText('.sheet')), 'B2c la saisie se lit de haut en bas : questions numérotées');
   await tp.locator('.sheet').getByRole('button', { name: /^Enregistrer$/ }).click(); await tp.waitForTimeout(500);
   ok(/leçon 1 enregistrée/.test(await tx(tp, '.toast')), 'B3 « Saisir ce cours » puis « Enregistrer » : leçon 1 enregistrée');
-  ok(/2 h faites sur 12 h/.test((await tp.innerText('.tpage')).replace(/\s+/g, ' ')), 'B4 heures : 2 h faites sur 12 h dues depuis la rentrée (6 lundis × 2 h)');
+  ok(/2 h \/ 12 h/.test((await tp.innerText('.tpage')).replace(/\s+/g, ' ')), 'B4 heures : 2 h faites sur 12 h dues à ce jour (6 lundis × 2 h)');
   await go(tp, url, '#/settings/team'); ok(!(await tp.locator('text=Ajouter un collègue').count()), 'B5 l’équipe est interdite au collègue (retour au menu)');
   await go(tp, url, '#/mine'); await tp.waitForTimeout(300);
   await tp.locator('.crow').first().getByRole('button', { name: 'Modifier' }).click(); await tp.waitForSelector('.sheet .quick');
@@ -93,7 +94,7 @@ await step('C. Synchronisation vers l’animateur', async () => {
 
 await step('D. Hors ligne puis synchronisation', async () => {
   await tp.context().setOffline(true);
-  await go(tp, url, '#/log'); await tp.locator('.tiles button', { hasText: 'Leçon' }).first().click(); await tp.getByRole('button', { name: /^Enregistrer$/ }).click(); await tp.waitForTimeout(500);
+  await go(tp, url, '#/log'); await tp.locator('.tiles3 button', { hasText: 'Leçon' }).first().click(); await tp.locator('.yn button', { hasText: /^Non$/ }).first().click(); await tp.getByRole('button', { name: /^Enregistrer$/ }).click(); await tp.waitForTimeout(500);
   ok(/leçon 1 enregistrée/.test(await tx(tp, '.toast')), 'D1 saisie possible sans Internet (la leçon 1, en cours, est proposée en premier)');
   await tp.locator('.sync').first().click(); await tp.waitForTimeout(900);
   ok(/Hors ligne/.test(await tp.locator('.sync').first().getAttribute('title') + (await tp.locator('.sync .t').first().innerText())), 'D2 l’état « Hors ligne » est signalé');
@@ -108,8 +109,10 @@ await step('K. Plusieurs activités dans un cours ; remédiation', async () => {
   const l0 = await count('lesson'), a0 = await count('assessment');
   await go(tp, url, '#/log'); await tp.getByRole('button', { name: /autre activité dans ce cours/ }).click(); await tp.waitForTimeout(200);
   ok(/Périodes restantes/.test(await tp.innerText('.page')), 'K0 deux activités : « Périodes restantes » affiché');
+  await tp.locator('.yn button', { hasText: 'Oui, digitalisée' }).first().click();
   await tp.getByRole('button', { name: /^Enregistrer$/ }).click(); await tp.waitForTimeout(600);
   ok((await count('lesson')) - l0 === 1 && (await count('assessment')) - a0 === 1, 'K1 un cours avec une leçon et une évaluation enregistre les deux activités');
+  ok(await tp.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('ep6:data:')); return JSON.parse(localStorage.getItem(k)).data.entries.some(e => !e.deleted && e.type === 'lesson' && e.digital === true); }), 'K1b « Oui, digitalisée » est enregistré avec la leçon (compté dans la digitalisation des fiches)');
   const c0 = await count('correction'), l1 = await count('lesson');
   await go(tp, url, '#/log'); await tp.getByRole('button', { name: /Remédiation/ }).first().click(); await tp.locator('.chips').getByRole('button', { name: '1', exact: true }).last().click();
   ok(/Ont réussi/.test(await tp.innerText('.page')), 'K2a remédiation : tableau filles / garçons avec « Ont réussi »');
@@ -162,6 +165,7 @@ await step('F. Mot de passe oublié (animateur)', async () => {
   await p.page.getByRole('button', { name: 'Se connecter' }).click();
   await p.page.getByLabel(/^identifiant/i).fill('autre.prof'); await p.page.locator('input[type=password]').fill('nouveau99'); await p.page.getByRole('button', { name: 'Se connecter' }).first().click();
   await p.page.waitForSelector('.shell'); await p.page.evaluate(() => { location.hash = '#/home'; }); await p.page.waitForSelector('.cockpit');
+  await p.page.evaluate(() => { location.hash = '#/me'; }); await p.page.waitForSelector('.mepage');
   const body = await p.page.innerText('body');
   ok(/LYCÉE DE TEST/.test(body) && !/GBHS/.test(body), 'F1 récupération du mot de passe par code ; ce département est isolé du premier (aucune donnée de GBHS)');
 });

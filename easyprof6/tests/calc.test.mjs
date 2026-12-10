@@ -337,7 +337,7 @@ test('leçons, TP et further study sont séparés : seules les leçons comptent 
 });
 
 test('fiche pédagogique : heures de théorie / TP du programme, TP et further study à part', () => {
-  const st = mk({ assign: [{ id: 'K:F3A', teacherId: 'K', classId: 'F3A', th: 42, pr: 2, fs: 2, hth: 60, hpr: 6, hours: 66 }] });
+  const st = mk({ assign: [{ id: 'K:F3A', teacherId: 'K', classId: 'F3A', level: 'form 3', th: 42, pr: 2, fs: 2, hth: 60, hpr: 6, hours: 66 }] });
   st.entries = [E('a', 'K', '2026-09-07', { classId: 'F3A', n: 1, type: 'practical' }), E('b', 'K', '2026-09-08', { classId: 'F3A', type: 'practical', n: null }), E('c', 'K', '2026-09-09', { classId: 'F3A', n: 1, type: 'further' })];
   const R = followUp(makeCtx(st, '2026-10-14'), '2026-09-07', '2026-10-14'), r = R.rows ? R.rows[0] : R.total;
   const tot = R.total; assert.equal(tot.planPr, 2); assert.equal(tot.pr, 2, 'TP sans numéro comptés aussi'); assert.equal(tot.rawL, 0, 'les TP et further study ne comptent pas dans les leçons');
@@ -390,8 +390,9 @@ test('fiche de suivi = accueil : même calcul, jamais plus de 100 % par classe, 
   for (const r of all) { assert.ok(r.rateL <= 100 && r.rateH <= 100, r.name + ' ≤ 100 %'); assert.ok(r.doneL <= r.planL + 1e-9 && r.doneH <= r.planH + 1e-9); }
   const f1a = all.find(r => r.id === 'F1A'); assert.equal(f1a.doneL, f1a.planL, 'régularisation excessive : plafonnée au prévu'); assert.equal(f1a.rateL, 100); assert.ok(F1.over.some(r => r.id === 'F1A'), 'dépassement signalé à l’écran');
   const C1 = coverTotals(c, T[0].start, T[0].end); near(F1.total.doneL, C1.doneL, 'leçons faites = accueil'); near(F1.total.planL, C1.planL, 'leçons prévues = accueil'); near(F1.total.rateH, C1.rateH, '% heures = accueil'); near(F1.total.rateL, C1.rateL, '% leçons = accueil');
-  // trimestres + année : prévu additif, exact
-  const parts = c.terms.map(tm => followUp(c, tm.start, tm.end).total), Y = followUp(c, c.ys, c.ye).total;
+  // trimestres + année (vus en fin d'année, quand tout est échu) : prévu additif, exact
+  const c9 = makeCtx(st, '2027-07-01'), parts = c9.terms.map(tm => followUp(c9, tm.start, tm.end).total), Y = followUp(c9, c9.ys, c9.ye).total;
+  assert.equal(followUp(c, T[1].start, T[1].end).total.planL, 0, 'trimestre pas encore commencé : rien n’est encore dû');
   assert.equal(parts.reduce((a, x) => a + x.planL, 0), Y.planL, 'leçons prévues : somme des trimestres = année'); assert.equal(Y.planL, 13 + 42 + 77 + 77 + 70, 'prévu de l’année = programme de toutes les affectations');
   near(parts.reduce((a, x) => a + x.planH, 0), Y.planH, 'heures prévues : somme des trimestres = année');
   // accueil par enseignant : somme des enseignants = département
@@ -444,4 +445,22 @@ test('évaluations par séquence : dernière remédiation, cumul du trimestre, f
   assert.ok(followUp(c, '2026-09-07', '2026-11-27', 'K').n >= 1, 'fiche personnelle d’un enseignant');
   assert.equal(evalWeekOf(c, '2026-11-24').seq, 2, 'semaine harmonisée de la séquence 2 (calendrier par défaut 2026/2027)');
   const S = stats(c, 'K', '2026-10-01', '2026-12-01'); assert.equal(S.lessonsDone, 0); assert.equal(S.assessH, 6, 'évaluation et remédiations : heures comptées, aucune leçon');
+});
+
+test('TP de la fiche : comptés « faits » dès qu’une leçon placée après eux est terminée ; désactivables', () => {
+  // Form 1 : TP 1 (T1W4) et TP 2 (T1W7) avant la leçon 3 ; TP 3 (T1W9) après
+  const st = mk({ classes: [{ id: 'F1X', name: 'Form 1 X', cycle: '1er', effectif: { total: 40 } }], assign: [{ id: 'K:F1X', teacherId: 'K', classId: 'F1X', th: 13, pr: 6 }] });
+  st.teachers[0].slots = [{ d: 1, c: 'F1X', h: 2 }];
+  st.entries = [E('a', 'K', '2026-09-14', { classId: 'F1X', n: 1 }), E('b', 'K', '2026-09-21', { classId: 'F1X', n: 2 }), E('c', 'K', '2026-11-02', { classId: 'F1X', n: 3 })];
+  const c = makeCtx(st, '2026-11-20'), T = c.terms[0], C = coverTotals(c, T.start, T.end, 'K');
+  assert.equal(C.planPr, 3, 'TP 1, 2 et 3 prévus avant le 20 novembre'); assert.equal(C.donePr, 2, 'leçon 3 terminée : TP 1 et 2 couverts, pas encore le TP 3');
+  st.entries.push(E('d', 'K', '2026-11-09', { classId: 'F1X', n: 3, type: 'practical', digital: true }));
+  const C2 = coverTotals(makeCtx(st, '2026-11-20'), T.start, T.end, 'K'); assert.equal(C2.donePr, 3); assert.equal(C2.doneDg, 1, 'un TP digitalisé compte dans la digitalisation');
+  st.dept.noPr = true; assert.equal(coverTotals(makeCtx(st, '2026-11-20'), T.start, T.end, 'K').planPr, 0, 'TP retirés des fiches');
+});
+
+test('un seul chiffre partout : le taux du tableau de bord = celui des fiches (prévu à ce jour)', () => {
+  const st = mk({ assign: [{ id: 'K:F3A', teacherId: 'K', classId: 'F3A', th: 42, hours: 60 }], entries: [E('a', 'K', '2026-09-07', { classId: 'F3A', n: 1 }), E('b', 'K', '2026-09-14', { classId: 'F3A', n: 2 })] });
+  const c = makeCtx(st, '2026-10-14'), T = c.terms[0], S = stats(c, 'K', T.start, T.end), F = followUp(c, T.start, T.end, 'K').total;
+  assert.equal(S.rateL, F.rateL); assert.equal(S.rate, F.rateH); assert.ok(S.rateL <= 100 && S.rate <= 100);
 });

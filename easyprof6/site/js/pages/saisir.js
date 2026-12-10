@@ -4,7 +4,7 @@
 import { html, useState } from '../vendor/preact-htm.js';
 import { t, getLang } from '../i18n.js';
 import { Icon } from '../icons.js';
-import { Modal, closeModal, openModal, num1, confirmDialog } from '../ui.js';
+import { Modal, closeModal, openModal, confirmDialog, num1 } from '../ui.js';
 import { todaySlots, checkEntry, nextNumber } from '../calc.js';
 import { state, myId, setToast, isAP } from '../store.js';
 import { saveEntry, deleteEntry, restoreEntry } from '../actions.js';
@@ -13,52 +13,63 @@ import { isLessonType } from '../consts.js';
 import { addDays, fmt, endFor } from '../dates.js';
 import { planOf, suggestLesson, doneOf, seqResults, evalWeekOf, titleOf } from '../progress.js';
 
-const ACTS = [['lesson', '📖', 'Leçon'], ['practical', '🧭', 'Travaux pratiques'], ['assessment', '📝', 'Évaluation'], ['correction', '🩹', 'Remédiation'], ['revision', '🧩', 'Intégration partielle des ressources'], ['other', '⋯', 'Autre']];
-const OTHER = [['further', '🔎', 'Further study / travail dirigé'], ['orientation', '🤝', 'Première rencontre / orientation']];
+const ACTS = [['lesson', 'book', 'Leçon'], ['practical', 'flask', 'Travaux pratiques'], ['further', 'search', 'Further study / TD'], ['revision', 'layers', 'Intégration des ressources'], ['assessment', 'evalcal', 'Évaluation'], ['correction', 'refresh', 'Remédiation']];
+const WIDE = ['orientation', 'cap', 'Première rencontre / orientation'];
+const DIGI = ['lesson', 'practical', 'further'];   // ce qui peut être « digitalisé »
 const RESOURCES = ['Carte projetée', 'Vidéo', 'Diaporama', 'Tableau interactif', 'Smartphone', 'Salle multimédia'];
-const Q = ({ n, children }) => html`<div class="q"><i>${n}</i><span>${children}</span></div>`;
+const Q = ({ n, children, sub }) => html`<div class="q"><i>${n}</i><span>${children}${sub ? html`<small>${sub}</small>` : null}</span></div>`;
 
 /** Tableau filles / garçons / total pour une évaluation (2 lignes) ou une remédiation (3 lignes). */
 function ResTable({ res, rows, onChange }) {
-  const lab = { c: t('Élèves de la classe'), p: t('Ont composé'), r: t('Ont réussi (≥ 10)') };
-  const cell = (k) => html`<td><input class="input num" type="number" min="0" inputmode="numeric" value=${res[k] == null ? '' : res[k]} onInput=${(e) => onChange({ ...res, [k]: e.target.value === '' ? '' : +e.target.value })} /></td>`;
-  return html`<table class="restab"><thead><tr><th></th><th>${t('Filles')}</th><th>${t('Garçons')}</th><th>${t('Total')}</th></tr></thead><tbody>
-    ${rows.map(r => html`<tr><th>${lab[r]}</th>${cell(r + 'f')}${cell(r + 'g')}<td><b>${(+res[r + 'f'] || 0) + (+res[r + 'g'] || 0)}</b></td></tr>`)}</tbody></table>`;
+  const lab = { c: t('Élèves de la classe'), p: t('Ont composé'), r: t('Ont réussi (≥ 10/20)') };
+  const setv = (k, v) => onChange({ ...res, [k]: v === '' ? '' : Math.max(0, +v) });
+  const cell = (k) => html`<td><div class="stepper"><button type="button" aria-label=${t('Moins')} onClick=${() => setv(k, Math.max(0, (+res[k] || 0) - 1))}><${Icon} n="minus" size="16" /></button>
+    <input class="input num" type="number" min="0" inputmode="numeric" value=${res[k] == null ? '' : res[k]} onInput=${(e) => setv(k, e.target.value)} /><button type="button" aria-label=${t('Plus')} onClick=${() => setv(k, (+res[k] || 0) + 1)}><${Icon} n="plus" size="16" /></button></div></td>`;
+  return html`<table class="restab"><thead><tr><th>${t('Élèves')}</th><th class="fcol">♀ ${t('Filles')}</th><th class="gcol">♂ ${t('Garçons')}</th></tr></thead><tbody>
+    ${rows.map(r => html`<tr><th>${lab[r]}<small>${t('Total')} : ${(+res[r + 'f'] || 0) + (+res[r + 'g'] || 0)}</small></th>${cell(r + 'f')}${cell(r + 'g')}</tr>`)}</tbody></table>`;
 }
 const pc = (a, b) => (b ? num1(a / b * 100) + ' %' : '—');
 
 /** Une activité à l'intérieur du cours. */
-function Activity({ ctx, tid, classId, date, act, set, idx, many, total, onRemove }) {
+function Activity({ ctx, tid, classId, date, act, set, idx, many, total, onRemove, onNoClass }) {
   const lang = getLang(), a = ctx.assign.find(x => x.teacherId === tid && x.classId === classId), cls = ctx.cls(classId);
   const plan = planOf(ctx, a, cls), kind = act.type === 'practical' ? 'p' : act.type === 'further' ? 'f' : 'l';
   const [pick, setPick] = useState(false), d = doneOf(ctx, tid, classId);
   const items = plan.filter(x => x.k === kind);
   const title = act.n != null ? titleOf(ctx, a, cls, kind, act.n) : '';
-  const isOther = OTHER.some(o => o[0] === act.type);
   const res = act.res || {}, isEval = act.type === 'assessment', isRem = act.type === 'correction';
+  const qn = (k) => k;
+  const rate = (+res.pf || 0) + (+res.pg || 0) ? ((+res.rf || 0) + (+res.rg || 0)) / ((+res.pf || 0) + (+res.pg || 0)) * 100 : null;
+  const term = Math.ceil((+act.seq || 1) / 2);
   return html`<div class=${'act-card' + (many ? ' many' : '')}>
     ${many ? html`<div class="row" style="flex-wrap:nowrap"><b class="grow">${t('Activité {n}', { n: idx + 1 })}</b>${idx > 0 ? html`<button type="button" class="icon-btn" onClick=${onRemove} aria-label=${t('Retirer')}><${Icon} n="trash" /></button>` : null}</div>` : null}
-    <${Q} n=${3}>${t('Qu’avez-vous fait ?')}<//>
-    <div class="tiles">${ACTS.map(([id, ic, fr]) => { const on = act.type === id || (id === 'other' && isOther); return html`<button type="button" class=${on ? 'on' : ''} aria-pressed=${on} onClick=${() => set(id === 'other' ? { type: 'further' } : { type: id })}><span>${ic}</span>${t(fr)}</button>`; })}</div>
-    ${isOther ? html`<div class="chips">${OTHER.map(([id, ic, fr]) => html`<button type="button" class=${act.type === id ? 'on' : ''} onClick=${() => set({ type: id })}>${ic} ${t(fr)}</button>`)}</div>` : null}
+    <${Q} n=${4}>${t('Qu’avez-vous fait ?')}<//>
+    <div class="tiles3">${ACTS.map(([id, ic, fr]) => { const on = act.type === id; return html`<button type="button" class=${on ? 'on' : ''} aria-pressed=${on} onClick=${() => set({ type: id })}>${on ? html`<span class="tk"><${Icon} n="check" size="14" /></span>` : null}<${Icon} n=${ic} size="26" /><span>${t(fr)}</span></button>`; })}
+      <button type="button" class=${'wide' + (act.type === WIDE[0] ? ' on' : '')} aria-pressed=${act.type === WIDE[0]} onClick=${() => set({ type: WIDE[0] })}><${Icon} n=${WIDE[1]} size="26" /><span>${t(WIDE[2])}</span></button></div>
+    ${!many && onNoClass ? html`<button type="button" class="link center" onClick=${onNoClass}>${t('Pas de cours (absence, jour férié…)')}</button>` : null}
     ${act.type === 'revision' ? html`<p class="hint">${t('Intégration partielle des ressources : les heures comptent, aucune leçon n’est comptée. Vous pouvez noter les leçons concernées ci-dessous.')}</p><input class="input" placeholder=${t('Ex. leçons 5 à 8')} value=${act.title || ''} onInput=${(e) => set({ title: e.target.value })} />` : null}
     ${act.type === 'orientation' ? html`<p class="hint">${t('Premier cours avec la classe : les heures comptent, aucune leçon n’est comptée.')}</p>` : null}
 
-    ${isLessonType(act.type) ? html`<${Q} n=${4}>${act.type === 'practical' ? t('Quel TP ?') : act.type === 'further' ? t('Quel further study ?') : t('Quelle leçon ?')}<//>
+    ${isLessonType(act.type) || act.type === 'further' ? html`<${Q} n=${qn(5)}>${act.type === 'practical' ? t('Quel TP ?') : act.type === 'further' ? t('Quel further study ?') : t('Quelle leçon ?')}<//>
       <div class="lessonbox"><b>${act.type === 'practical' ? t('TP') : act.type === 'further' ? 'FS' : t('Leçon')} ${act.n != null ? act.n : '?'}${title ? ' · ' + title : ''}</b>
         <small>${[act.type === 'lesson' && d.inProgress === act.n && d.first[act.n] ? t('En cours · commencée le {d}', { d: fmt(d.first[act.n], lang, { noYear: true }) }) : '', (items.find(x => x.n === act.n) || {}).date ? t('prévue le {d}', { d: fmt(items.find(x => x.n === act.n).date, lang, { noYear: true }) }) : ''].filter(Boolean).join(' · ')}</small>
         ${pick ? html`<div class="picklist">${items.length ? items.map(x => html`<button type="button" class=${x.n === act.n ? 'on' : ''} onClick=${() => { set({ n: x.n }); setPick(false); }}><b>${x.n}</b> ${x.branch ? x.branch + ' · ' : ''}${x.t}${act.type === 'lesson' && d.done.has(x.n) ? ' ✓' : act.type === 'lesson' && d.inProgress === x.n ? ' …' : ''}</button>`)
           : html`<div class="row"><span class="lab">${t('N°')}</span><input class="input num" type="number" min="1" inputmode="numeric" value=${act.n == null ? '' : act.n} onInput=${(e) => set({ n: e.target.value === '' ? null : +e.target.value })} /></div>`}</div>`
           : html`<button type="button" class="link" onClick=${() => setPick(true)}>${t('Changer de leçon ›')}</button>`}</div>
-      ${act.type === 'lesson' ? html`<${Q} n=${5}>${t('La leçon est-elle terminée ?')}<//>
+      ${act.type === 'lesson' ? html`<${Q} n=${qn(6)}>${t('La leçon est-elle terminée ?')}<//>
         <div class="yn"><button type="button" class=${act.done !== false ? 'y' : ''} onClick=${() => set({ done: true })}>✓ ${t('Oui, terminée')}</button><button type="button" class=${act.done === false ? 'y warn' : ''} onClick=${() => set({ done: false })}>${t('Non, je continue')}</button></div>
-        ${act.done === false ? html`<p class="hint">${t('Les heures comptent dès aujourd’hui. La leçon comptera dans le programme quand vous la marquerez terminée.')}</p>` : null}` : null}` : null}
+        ${act.done === false ? html`<p class="hint">${t('Les heures comptent dès aujourd’hui. La leçon comptera dans le programme quand vous la marquerez terminée.')}</p>` : null}` : null}
+      <${Q} n=${qn(act.type === 'lesson' ? 7 : 6)} sub=${t('Vidéoprojecteur, vidéo, diaporama, smartphone…')}>${act.type === 'practical' ? t('Ce TP était-il digitalisé ?') : act.type === 'further' ? t('Ce further study était-il digitalisé ?') : t('La leçon était-elle digitalisée ?')}<//>
+      <div class="yn"><button type="button" class=${act.digital ? 'y' : ''} onClick=${() => set({ digital: true })}><${Icon} n="monitor" size="18" /> ${t('Oui, digitalisée')}</button><button type="button" class=${act.digital === false ? 'y plain' : ''} onClick=${() => set({ digital: false, resource: '' })}>${t('Non')}</button></div>
+      ${act.digital ? html`<span class="lab">${t('Avec quoi ? (facultatif)')}</span><div class="chips sm">${RESOURCES.map(r => html`<button type="button" class=${act.resource === t(r) ? 'on' : ''} onClick=${() => set({ resource: act.resource === t(r) ? '' : t(r) })}>${t(r)}</button>`)}</div>` : null}` : null}
 
-    ${isEval || isRem ? html`<${Q} n=${4}>${t('Quelle séquence ?')}<//>
-      <div class="chips">${[1, 2, 3, 4, 5, 6].map(s => html`<button type="button" class=${+act.seq === s ? 'on' : ''} onClick=${() => set({ seq: s, ...(isRem ? { res: prefill(ctx, classId, s, res) } : {}) })}>${s}</button>`)}</div>
-      <${Q} n=${5}>${isEval ? t('Les élèves de la classe') : t('Résultats de la séquence {s}', { s: act.seq || '…' })}<//>
+    ${isEval || isRem ? html`<${Q} n=${qn(5)}>${t('Quelle séquence ?')}<//>
+      <div class="infobox left"><${Icon} n="info" size="18" /> ${t('Trimestre {k} = séquences {a} et {b}', { k: term, a: 2 * term - 1, b: 2 * term })}</div>
+      <div class="chips num6">${[1, 2, 3, 4, 5, 6].map(s => html`<button type="button" class=${+act.seq === s ? 'on' : ''} onClick=${() => set({ seq: s, ...(isRem ? { res: prefill(ctx, classId, s, res) } : {}) })}>${+act.seq === s ? html`<${Icon} n="check" size="16" />` : null}${s}</button>`)}</div>
+      <${Q} n=${qn(6)}>${isEval ? t('Les élèves de la classe') : t('Résultats de la classe')}<//>
       <${ResTable} res=${res} rows=${isEval ? ['c', 'p'] : ['c', 'p', 'r']} onChange=${(r) => set({ res: r })} />
-      ${isRem ? html`<div class="okbox">${t('Taux de réussite : {r}', { r: pc((+res.rf || 0) + (+res.rg || 0), (+res.pf || 0) + (+res.pg || 0)) })} · ${t('filles')} ${pc(+res.rf || 0, +res.pf || 0)} · ${t('garçons')} ${pc(+res.rg || 0, +res.pg || 0)}</div>` : null}
+      ${isRem && rate != null ? html`<div class=${'ratebox ' + (rate >= 40 ? 'ok' : 'bad')}><div class="rb-top"><span class="rb-ic"><${Icon} n=${rate >= 40 ? 'check' : 'alert'} size="22" /></span><div><b>${t('Taux de réussite : {r}', { r: pc((+res.rf || 0) + (+res.rg || 0), (+res.pf || 0) + (+res.pg || 0)) })}</b><span class="pace ${rate >= 40 ? 'ok' : 'bad'}">${rate >= 40 ? t('≥ 40 % (seuil atteint)') : t('sous le seuil de 40 %')}</span></div></div>
+        <div class="rb-fg"><span class="f">♀ ${t('Filles')} : ${pc(+res.rf || 0, +res.pf || 0)} <small>(${+res.rf || 0} / ${+res.pf || 0})</small></span><span class="g">♂ ${t('Garçons')} : ${pc(+res.rg || 0, +res.pg || 0)} <small>(${+res.rg || 0} / ${+res.pg || 0})</small></span></div></div>` : null}
       <p class="hint">${isEval ? t('« Élèves de la classe » est rempli avec l’effectif de la classe : vérifiez. Vous avez seulement surveillé une salle ? Laissez le tableau vide : vos heures comptent quand même.') : t('Remédiation = correction de l’évaluation et remise des copies. Les deux premières lignes reprennent le jour de l’évaluation.')}</p>` : null}
 
     ${many ? html`<div class="row" style="gap:6px"><span class="lab">${t('Périodes de cette activité')}</span>${[1, 2, 3, 4].filter(x => x <= total).map(x => html`<button type="button" class=${'btn sm ' + (+act.per === x ? '' : 'soft')} onClick=${() => set({ per: x })}>${x}</button>`)}</div>` : null}
@@ -112,7 +123,7 @@ export function QuickLog({ ctx, tid, init = {}, onDone, inModal }) {
     if (!classId) return setErr(t('Choisissez la classe.'));
     for (const a of acts) {
       if (isLessonType(a.type) && !(+a.n > 0)) return setErr(t('Indiquez le numéro de la leçon (touchez « Changer de leçon »).'));
-      if (a.digital && !String(a.resource || '').trim()) return setErr(t('Vous avez dit que la leçon était digitalisée : indiquez la ressource utilisée.'));
+      if (DIGI.includes(a.type) && a.digital == null && tid === myId()) return setErr(t('Répondez à la question : la leçon était-elle digitalisée ? (Oui ou Non)'));
       if (a.res && +a.res.rf + +a.res.rg > +a.res.pf + +a.res.pg) return setErr(t('Plus d’élèves ont réussi que d’élèves ont composé : vérifiez le tableau.'));
     }
     const P = ctx.dept.period || 60, slot = slotFor(classId, date), a0 = ctx.assign.find(x => x.teacherId === tid && x.classId === classId), cls = ctx.cls(classId);
@@ -121,10 +132,10 @@ export function QuickLog({ ctx, tid, init = {}, onDone, inModal }) {
       const per = many ? Math.max(1, +a.per || 1) : total, end = endFor(cur, per, ctx.dept.breaks, P), kind = a.type === 'practical' ? 'p' : a.type === 'further' ? 'f' : 'l';
       const res = a.res && Object.values(a.res).some(v => v !== '' && v != null) ? a.res : null;
       saved.push(saveEntry({ id: i === 0 && init.entry ? init.entry.id : undefined, teacherId: tid, type: a.type, classId, date, start: cur, end, minutes: per * 60,
-        n: isLessonType(a.type) ? +a.n : null, title: a.type === 'revision' ? a.title || '' : isLessonType(a.type) ? titleOf(ctx, a0, cls, kind, a.n) : '',
+        n: isLessonType(a.type) || (a.type === 'further' && +a.n > 0) ? +a.n : null, title: a.type === 'revision' ? a.title || '' : isLessonType(a.type) || a.type === 'further' ? titleOf(ctx, a0, cls, kind, a.n) : '',
         done: a.type === 'lesson' ? a.done !== false : undefined, seq: a.seq || undefined, res,
         eval: res && (a.type === 'correction' || a.type === 'assessment') ? { evaluated: (+res.pf || 0) + (+res.pg || 0), passed: (+res.rf || 0) + (+res.rg || 0) } : null,
-        digital: !!a.digital, resource: a.digital ? a.resource : '', prac: !!a.prac || a.type === 'practical', present: a.present, note: tid === myId() ? '' : t('Saisi par l’animateur pédagogique') }));
+        digital: DIGI.includes(a.type) && !!a.digital, resource: a.digital ? a.resource || '' : '', prac: !!a.prac || a.type === 'practical', present: a.present, note: tid === myId() ? '' : t('Saisi par l’animateur pédagogique') }));
       cur = end;
     });
     const c = (cls || {}).name || '', l = acts.find(a => a.type === 'lesson');
@@ -134,21 +145,20 @@ export function QuickLog({ ctx, tid, init = {}, onDone, inModal }) {
 
   return html`<div class="quick">
     <${Q} n=${1}>${t('Quelle classe ?')}<//>
-    <div class="chips">${mine.map(id => html`<button type="button" class=${classId === id ? 'on' : ''} onClick=${() => changeClass(id)}>${ctx.cls(id).name}</button>`)}
+    <div class="chips">${mine.map(id => html`<button type="button" class=${classId === id ? 'on' : ''} onClick=${() => changeClass(id)}>${classId === id ? html`<${Icon} n="check" size="16" />` : null}${ctx.cls(id).name}</button>`)}
       ${other.length ? html`<select class="input" style="width:auto;min-height:48px" value=${mine.includes(classId) ? '' : classId} onChange=${(e) => e.target.value && changeClass(e.target.value)}><option value="">${mine.length ? t('Autre classe…') : t('Choisir la classe…')}</option>${other.map(c => html`<option value=${c.id}>${c.name}</option>`)}</select>` : null}</div>
-    <${Q} n=${2}>${t('Quel jour ? Combien de périodes ?')}<//>
-    <div class="chips"><button type="button" class=${dayKind === 'today' ? 'on' : ''} onClick=${() => changeDate(ctx.today)}>${t('Aujourd’hui')}</button><button type="button" class=${dayKind === 'yest' ? 'on' : ''} onClick=${() => changeDate(yest)}>${t('Hier')}</button>
-      <label class=${'datechip' + (dayKind === 'other' ? ' on' : '')}>📅 <input type="date" value=${date} max=${ctx.today} onInput=${(e) => e.target.value && changeDate(e.target.value)} aria-label=${t('Autre date')} /></label></div>
+    <${Q} n=${2}>${t('Quel jour ?')}<//>
+    <div class="chips"><button type="button" class=${dayKind === 'today' ? 'on' : ''} onClick=${() => changeDate(ctx.today)}>${dayKind === 'today' ? html`<${Icon} n="check" size="16" />` : null}${t('Aujourd’hui')}</button><button type="button" class=${dayKind === 'yest' ? 'on' : ''} onClick=${() => changeDate(yest)}>${dayKind === 'yest' ? html`<${Icon} n="check" size="16" />` : null}${t('Hier')}</button>
+      <label class=${'datechip' + (dayKind === 'other' ? ' on' : '')}><${Icon} n="calendar" size="18" /> <input type="date" value=${date} max=${ctx.today} onInput=${(e) => e.target.value && changeDate(e.target.value)} aria-label=${t('Autre date')} /></label></div>
     ${dayKind === 'other' ? html`<p class="hint" style="margin-top:-6px">${fmt(date, lang, { weekday: true })}</p>` : null}
-    <div class="chips"><span class="lab" style="align-self:center">${t('Périodes')} :</span>${[1, 2, 3, 4].map(x => html`<button type="button" class=${total === x ? 'on' : ''} onClick=${() => setTotal(x)}>${x}</button>`)}</div>
-    ${acts.map((a, i) => html`<${Activity} key=${i} ctx=${ctx} tid=${tid} classId=${classId} date=${date} act=${a} idx=${i} many=${many} total=${total} set=${(p) => setAct(i, p)} onRemove=${() => setActs(acts.filter((_, j) => j !== i))} />`)}
+    <${Q} n=${3} sub=${t('(1 période = 1 heure)')}>${t('Combien de périodes ?')}<//>
+    <div class="chips num4">${[1, 2, 3, 4].map(x => html`<button type="button" class=${total === x ? 'on' : ''} onClick=${() => setTotal(x)}>${total === x ? html`<${Icon} n="check" size="16" />` : null}${x}</button>`)}</div>
+    ${acts.map((a, i) => html`<${Activity} key=${i} ctx=${ctx} tid=${tid} classId=${classId} date=${date} act=${a} idx=${i} many=${many} total=${total} set=${(p) => setAct(i, p)} onRemove=${() => setActs(acts.filter((_, j) => j !== i))} onNoClass=${() => { if (inModal) closeModal(); openAbsence(ctx, tid, { from: date, to: date, reason: 'unknown' }); }} />`)}
     ${many ? html`<div class=${left === 0 ? 'okbox' : 'warnbox'}>${t('Périodes restantes')} : <b>${left}</b>${left === 0 ? ' ✓' : left > 0 ? ' · ' + t('il reste des périodes à répartir') : ' · ' + t('trop de périodes')}</div>` : null}
     ${editing ? null : html`<button type="button" class="link" onClick=${() => { const first = { ...acts[0], per: Math.max(1, total - 1) }; setActs([first, ...acts.slice(1), { ...newAct(ctx, tid, classId, date, acts.some(a => a.type === 'lesson') ? 'assessment' : 'lesson'), per: 1 }]); }}>＋ ${t('J’ai fait une autre activité dans ce cours')}</button>`}
-    <button type="button" class="link muted" onClick=${() => setMore(!more)}>${more ? '▾' : '▸'} ${t('Plus de détails (numérique, leçon pratique, élèves présents)')}</button>
+    <button type="button" class="morebtn" onClick=${() => setMore(!more)}><${Icon} n=${more ? 'down' : 'right'} size="18" /> <b>${t('Plus de détails')}</b> <span class="sub">${t('(facultatif)')}</span></button>
     ${more ? html`<div class="act-card">${acts.map((a, i) => html`${many ? html`<b>${t('Activité {n}', { n: i + 1 })}</b>` : null}
-      <div class="row2"><div><span class="lab">${t('Leçon digitalisée ?')}</span><div class="yn sm"><button type="button" class=${a.digital ? 'y' : ''} onClick=${() => setAct(i, { digital: true })}>${t('Oui')}</button><button type="button" class=${!a.digital ? 'y' : ''} onClick=${() => setAct(i, { digital: false })}>${t('Non')}</button></div></div>
-        <div><span class="lab">${t('Leçon pratique ?')}</span><div class="yn sm"><button type="button" class=${a.prac || a.type === 'practical' ? 'y' : ''} onClick=${() => setAct(i, { prac: true })}>${t('Oui')}</button><button type="button" class=${!(a.prac || a.type === 'practical') ? 'y' : ''} onClick=${() => setAct(i, { prac: false })}>${t('Non')}</button></div></div></div>
-      ${a.digital ? html`<span class="lab">${t('Ressource utilisée *')}</span><div class="chips">${RESOURCES.map(r => html`<button type="button" class=${a.resource === t(r) ? 'on' : ''} onClick=${() => setAct(i, { resource: t(r) })}>${t(r)}</button>`)}</div><input class="input" placeholder=${t('Ou écrivez la ressource…')} value=${a.resource || ''} onInput=${(e) => setAct(i, { resource: e.target.value })} />` : null}
+      <div><span class="lab">${t('Leçon pratique (sur le terrain, en salle de TP) ?')}</span><div class="yn sm"><button type="button" class=${a.prac || a.type === 'practical' ? 'y' : ''} onClick=${() => setAct(i, { prac: true })}>${t('Oui')}</button><button type="button" class=${!(a.prac || a.type === 'practical') ? 'y' : ''} onClick=${() => setAct(i, { prac: false })}>${t('Non')}</button></div></div>
       <span class="lab">${t('Élèves présents (facultatif)')}</span><input class="input num" type="number" min="0" inputmode="numeric" value=${a.present} onInput=${(e) => setAct(i, { present: e.target.value })} />`)}</div>` : null}
     ${warns.map(w => html`<div class="warnbox">${w.kind === 'noday' ? t('Ce jour n’est pas un jour de cours (dimanche, jour férié ou vacances). Vérifiez la date.') : w.kind === 'noslot' ? t('Cette classe n’est pas dans votre emploi du temps ce jour-là. Vérifiez, ou continuez s’il s’agit d’un cours exceptionnel.') : t('Un cours est déjà saisi dans cette classe ce jour-là. Est-ce un doublon ?')}</div>`)}
     ${err ? html`<div class="err" role="alert">${err}</div>` : null}
@@ -168,5 +178,5 @@ export function Saisir({ ctx }) {
   return html`<div class="page"><div class="page-h"><h1>${t('Saisir un cours')}</h1><div class="row">${isAP() ? html`<a class="btn soft sm" href="#/week">${t('Ronde en classe')}</a>` : null}</div></div>
     ${!ctx.classes.length ? html`<div class="card"><p class="sub">${t('L’animateur pédagogique doit d’abord créer les classes du département.')}</p></div>`
       : html`<div class="card"><${QuickLog} key=${k} ctx=${ctx} tid=${tid} onDone=${() => { setK(k + 1); location.hash = '#/home'; }} /></div>`}
-    <button type="button" class="btn ghost block" onClick=${() => openAbsence(ctx, tid, { from: ctx.today, to: ctx.today, reason: 'unknown' })}>${t('Je n’ai pas eu cours (absence, jour férié, sortie…)')}</button></div>`;
+</div>`;
 }

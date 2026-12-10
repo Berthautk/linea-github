@@ -4,7 +4,7 @@ import { t, getLang } from '../i18n.js';
 import { Icon } from '../icons.js';
 import { num1, Bar, Pace } from '../ui.js';
 import { todaySlots, stats, periodOf, coverTotals, gapReport } from '../calc.js';
-import { state, myId, me, setToast } from '../store.js';
+import { state, myId, me, setToast, isAP } from '../store.js';
 import { saveEntry, deleteEntry } from '../actions.js';
 import { openAbsence } from '../widgets.js';
 import { typeOf, reasonOf } from '../consts.js';
@@ -40,6 +40,7 @@ function markWeekAsEval(ctx, tid, w) {
   setToast(n ? t('{n} cours enregistrés en évaluation (séquence {s}).', { n, s: w.seq }) : t('Rien à ajouter : vos cours de la semaine sont déjà saisis.'));
 }
 
+const hm = (x) => String(x || '').replace(/^0?(\d{1,2}):(\d\d)$/, (_, h, m) => (getLang() === 'en' ? h + ':' + m : h + 'h' + m));
 /** « Mes cours d'aujourd'hui » : un cours par ligne, avec la leçon proposée par la fiche et le bouton pour le saisir. */
 export function TodayCourses({ live, tid, compact }) {
   const td = todaySlots(live, tid, live.today), w = evalWeekOf(live, live.today);
@@ -47,7 +48,7 @@ export function TodayCourses({ live, tid, compact }) {
   return html`<div class="tcard today"><div class="tc-title"><${Icon} n="calendar" size="20" /><h2>${t('Mes cours d’aujourd’hui')}</h2><span class="sub">${td.rows.length > 1 ? t('{n} cours', { n: td.rows.length }) : t('1 cours')}</span></div>
     ${td.rows.map(r => { const es = td.entries.filter(e => e.classId === r.c), sg = suggestLesson(live, tid, r.c), per = Math.max(1, Math.round(r.h));
       return html`<div class="crs"><span class="crs-ic"><${Icon} n="book" /></span><div class="grow"><b>${cname(live, r.c)}</b>
-        <span class="sub"><${Icon} n="clock" size="14" /> ${r.st ? r.st + ' – ' + r.en + ' · ' : ''}${per > 1 ? t('{n} périodes', { n: per }) : t('1 période')}</span>
+        <span class="sub"><${Icon} n="clock" size="14" /> ${r.st ? hm(r.st) + ' – ' + hm(r.en) + ' · ' : ''}${per > 1 ? t('{n} périodes', { n: per }) : t('1 période')}</span>
         ${r.done ? es.map(e => html`<span class="crs-l">${entryText(live, e)}</span>`) : r.absent ? html`<span class="crs-l bad">${t('Absent')} · ${t(reasonOf(r.absent).fr).toLowerCase()}</span>`
           : w ? html`<span class="crs-l">${t('Semaine de la séquence {s}', { s: w.seq })}</span>` : !compact && sg && sg.t ? html`<span class="crs-l">${t('Leçon {n}', { n: sg.n })} : ${sg.t}</span>` : null}</div>
         ${r.done ? html`<button class="pace ok big" onClick=${() => openQuickLog(live, tid, { entry: es[0] })} title=${t('Modifier')}>${t('Saisi')} ✓</button>`
@@ -61,7 +62,7 @@ export function WhereRows({ live, tid }) {
   if (!rows.length) return null;
   const lab = (x) => (x ? x.n : '—');
   return html`<div class="tc-title out"><${Icon} n="chart" size="20" /><h2>${t('Où j’en suis')}</h2></div><div class="tcard rows">
-    ${rows.map(({ cid, w }) => html`<a class="wrow" href=${'#/classes/' + cid + '/' + tid}><div class="grow"><b>${cname(live, cid)}</b><span class="sub">${t('Leçon {a} · attendue : {b}', { a: w.current ? lab(w.current) + ' (' + t('en cours') + ')' : lab(w.last), b: lab(w.expected) })}</span></div><${Pace} w=${w} /><${Icon} n="right" size="18" /></a>`)}</div>`;
+    ${rows.map(({ cid, w }) => html`<a class="wrow" href=${'#/classes/' + cid + '/' + tid}><div class="grow"><b>${cname(live, cid)}</b><span class="sub">${t('Leçon {a} / attendue : {b}', { a: w.current ? lab(w.current) : lab(w.last), b: lab(w.expected) })}</span></div><${Pace} w=${w} /><${Icon} n="right" size="18" /></a>`)}</div>`;
 }
 
 /** Accueil de l'enseignant. */
@@ -72,8 +73,8 @@ export function TeacherHome({ ctx, live, extras }) {
   const p = periodOf(live, 'term'), S = stats(live, tid, p.ps, p.pe), C = coverTotals(live, p.ps, p.pe, tid);
   const missing = hasTT ? gapReport(live, tid).missing.filter(x => x.iso >= addDays(live.today, -13) && x.iso < live.today) : [];
   return html`<div class="page tpage">
-    ${!onboardDone() ? html`<${Onboarding} />` : null}
-    <div class="hello"><h1>${t('Bonjour')}${m ? ', ' + firstName(m.name) : ''}</h1><p class="sub cap"><${Icon} n="calendar" size="16" /> ${fmt(live.today, lang, { weekday: true })}${tw ? ' · ' + t('Trimestre {k}, semaine {w}', { k: tw.term, w: tw.week }) : ''}</p></div>
+    ${!onboardDone() && !isAP() ? html`<${Onboarding} />` : null}
+    <div class="hello"><h1>${t('Bonjour')}${m ? ', ' + firstName(m.name) : ''}</h1><p class="sub cap"><${Icon} n="calendar" size="16" /> ${fmt(live.today, lang, { weekday: true, noYear: true })}${tw ? ' · ' + t('Trimestre {k}, semaine {w}', { k: tw.term, w: tw.week }) : ''}</p></div>
     ${w ? html`<div class="tcard evalw"><div class="row" style="flex-wrap:nowrap;gap:12px;align-items:flex-start"><span class="ev-ic"><${Icon} n="calendar" size="26" /></span><div><b>${t('Semaine de la séquence {s}', { s: w.seq })}</b><p>${t('Du {a} au {b} : vos heures comptent, mais pas l’avancement du programme.', { a: fmt(w.f, lang, { noYear: true }), b: fmt(w.t || w.f, lang, { noYear: true }) })}</p></div></div>
       <button class="btn accent block big" onClick=${() => markWeekAsEval(live, tid, w)}>${t('Mettre tous mes cours de la semaine en « Évaluation »')}</button><p class="hint">${t('Un seul geste pour la semaine (jusqu’à aujourd’hui). Vous pouvez corriger un cours à part dans « Ma semaine ».')}</p></div>` : null}
     ${td.rows.length && !left ? html`<div class="okbox big"><span class="ok-ic">✓</span><div><b>${t('Tous les cours du jour sont saisis !')}</b><p>${t('Merci. Vous avez enregistré tous vos cours d’aujourd’hui.')}</p></div></div>` : null}
@@ -87,10 +88,10 @@ export function TeacherHome({ ctx, live, extras }) {
     ${missing.length ? html`<a class="badbox link" href="#/mine"><span class="ok-ic bad">!</span><div class="grow"><b>${missing.length > 1 ? t('{n} cours de ces derniers jours ne sont pas saisis.', { n: missing.length }) : t('1 cours de ces derniers jours n’est pas saisi.')}</b><span>${missing.slice(0, 3).map(x => cname(live, x.row.c) + ' · ' + fmt(x.iso, lang, { weekday: true, noYear: true })).join(' ; ')}</span></div><${Icon} n="right" size="20" /></a>` : null}
     <${WhereRows} live=${live} tid=${tid} />
     <div class="tc-title out"><${Icon} n="target" size="20" /><h2>${t('Mon résumé du trimestre')}</h2></div>
-    <div class="sum2"><div class="tile"><span class="tl"><${Icon} n="clock" size="16" /> ${t('Heures faites')}</span><span class="tv">${num1(S.hours)} h<small> / ${num1(S.due)} h</small></span>${S.due ? html`<${Bar} value=${S.rate} tone=${S.rate < 80 ? 'warn' : ''} />` : null}<span class="sub">${t('{h} h faites sur {d} h dues à ce jour', { h: num1(S.hours), d: num1(S.due) })}</span></div>
-      <div class="tile"><span class="tl"><${Icon} n="book" size="16" /> ${t('Leçons faites')}</span><span class="tv">${C.planL ? num1(C.rateL) + ' %' : S.lessonsDone}</span><span class="sub">${C.planL ? t('{h} leçons faites sur {f} prévues', { h: num1(C.doneL), f: num1(C.planL) }) : t('{l} leçons terminées', { l: S.lessonsDone })}</span></div></div>
+    <div class="sum2"><div class="tile"><span class="tl"><${Icon} n="clock" size="18" /> ${t('Heures faites')}</span><span class="tv">${num1(C.doneH)} h<small> / ${num1(C.planH)} h</small></span>
+        ${C.planH ? html`<div class="tbarp"><${Bar} value=${C.rateH} tone=${C.rateH < 80 ? 'warn' : ''} /><span class="pc">${num1(C.rateH)} %</span></div>` : null}</div>
+      <div class="tile soft"><span class="tl"><${Icon} n="book" size="18" /> ${t('Leçons faites')}</span><span class="tv big">${C.planL ? num1(C.rateL) + ' %' : S.lessonsDone}</span>${C.planL ? html`<span class="sub">${t('{h} sur {f} prévues à ce jour', { h: num1(C.doneL), f: num1(C.planL) })}</span>` : null}</div></div>
     <a class="tcard link-row" href="#/stats"><${Icon} n="chart" size="20" /><b class="grow">${t('Voir mon évolution')}</b><${Icon} n="right" size="20" /></a>
-    <a class="tcard link-row" href="#/mine"><${Icon} n="calendar" size="20" /><b class="grow">${t('Ma semaine : voir et compléter mes cours')}</b><${Icon} n="right" size="20" /></a>
     ${extras}
   </div>`;
 }

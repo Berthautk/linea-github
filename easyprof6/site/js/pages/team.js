@@ -37,7 +37,7 @@ function AddTeacher() {
     ${err ? html`<div class="err" role="alert">${err}</div>` : null}<button class="btn block" disabled=${busy}>${busy ? t('Création…') : t('Créer le compte')}</button></form><//>`;
 }
 
-function Transfer({ ctx }) {
+export function Transfer({ ctx }) {
   const others = ctx.teachers.filter(x => x.id !== myId()), [to, setTo] = useState(''), [pw, setPw] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const target = ctx.teacher(to);
   const go = async (e) => {

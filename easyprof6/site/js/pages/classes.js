@@ -9,6 +9,8 @@ import { typeOf } from '../consts.js';
 import { fmt, mondayOf, addDays } from '../dates.js';
 import { entryText } from './teacher.js';
 import { openQuickLog } from './saisir.js';
+import { saveAssign } from '../actions.js';
+import { makeCtx } from '../calc.js';
 
 const LEVEL_FR = { 'form 1': 'Form 1', 'form 2': 'Form 2', 'form 3': 'Form 3', 'form 4': 'Form 4', 'form 5': 'Form 5', 'lower sixth': 'Lower Sixth', 'upper sixth': 'Upper Sixth' };
 const eff = (c) => { const e = (c && c.effectif) || {}; return { total: +e.total || 0, f: +e.girls || 0, g: +e.boys || 0 }; };
@@ -46,7 +48,7 @@ export function ClassesList({ ctx }) {
     ${ap ? html`<div class="scope-big sm"><${Seg} full options=${[{ id: 'mine', label: t('Mes classes ({n})', { n: mineN }) }, { id: 'all', label: t('Toutes ({n})', { n: pairs(ctx, true).length }) }]} value=${all ? 'all' : 'mine'} onChange=${(v) => setUI({ call: v })} /></div>` : null}
     ${list.length ? list.map(p => html`<${ClassCard} ctx=${ctx} p=${p} all=${all} />`)
       : html`<div class="emptyx"><div class="em-ic"><${Icon} n="book" size="40" /></div><b>${ap && !all ? t('Vous n’avez pas encore de classe à vous.') : t('Votre animateur ne vous a pas encore attribué de classe.')}</b>
-        <p class="sub">${ap ? t('Attribuez les classes dans Réglages › Classes et leçons prévues.') : t('Dès qu’une classe vous sera attribuée, sa progression s’affichera ici.')}</p>
+        <p class="sub">${ap ? t('Attribuez les classes dans Plus › Classes et leçons prévues.') : t('Dès qu’une classe vous sera attribuée, sa progression s’affichera ici.')}</p>
         ${ap ? html`<a class="btn" href="#/settings/classes">${t('Attribuer les classes')}</a>` : null}</div>`}
   </div>`;
 }
@@ -110,9 +112,36 @@ export function ClassPage({ ctx, classId, tid }) {
     ${w ? html`<div class="cp-hero"><div class="grow"><div class="cp-big">${t('{d} sur {n}', { d: w.done, n: w.total })}</div><div class="sub">${t('leçons terminées')}</div>
         <p>${w.expected ? t('Attendue à ce jour : leçon {n}', { n: lab(w.expected) }) : t('Pas encore de leçon attendue à cette date.')}${w.current ? ' · ' + t('en cours : leçon {n}', { n: lab(w.current) }) : ''}</p><${Pace} w=${w} /></div>
         <${Ring} value=${w.total ? w.done / w.total * 100 : 0} tone=${tone(w)} size=${84} /></div>
+      <${PaceWhy} ctx=${ctx} tid=${tid} classId=${classId} w=${w} />
       <${Weeks} ctx=${ctx} plan=${plan} d=${d} />` : null}
     <div class="scope-big sm"><${Seg} full options=${[{ id: 'journal', label: t('Journal') }, { id: 'res', label: t('Résultats') }, { id: 'prog', label: t('Programme') }]} value=${tab} onChange=${setTab} /></div>
     <div class="card">${tab === 'journal' ? html`<${Journal} ctx=${ctx} tid=${tid} classId=${classId} />` : tab === 'res' ? html`<${Results} ctx=${ctx} classId=${classId} />` : html`<${Programme} ctx=${ctx} plan=${plan} d=${d} />`}</div>
     ${tid === myId() && !state.ui.year ? html`<button class="btn accent block big sticky-cta" onClick=${() => openQuickLog(ctx, tid, { classId, date: ctx.today })}><${Icon} n="plus" />${t('Saisir pour cette classe')}</button>` : null}
   </div>`;
+}
+
+/** « Pourquoi ce chiffre ? » : le calcul du retard en clair, et (animateur) la position dans la fiche à corriger. */
+export function PaceWhy({ ctx, tid, classId, w, open = false }) {
+  const lang = getLang(), c = ctx.cls(classId), a = ctx.assign.find(x => x.teacherId === tid && x.classId === classId); if (!w || !c) return null;
+  const lvl = (a && a.level) || levelOfName(c.name), fiche = LEVEL_FR[lvl] || c.name, can = isAP() && !state.ui.year;
+  const setPos = (v) => { saveAssign({ ...a, teacherId: tid, classId, pos: +v || 0 }); };
+  const gapTxt = w.status === 'late' ? t('{n} leçon(s) de retard', { n: w.gap }) : w.status === 'ahead' ? t('{n} leçon(s) d’avance', { n: w.gap }) : w.status === 'ok' ? t('dans le rythme') : t('pas de repère');
+  return html`<details class="card why" open=${open}><summary><b>${t('Pourquoi ce chiffre ?')}</b></summary><div class="stack" style="gap:8px;margin-top:8px">
+    <p>1. ${t('D’après la fiche de progression {f}, au {d}, {n} leçon(s) devraient être terminées', { f: fiche, d: fmt(ctx.today, lang), n: w.due })}${w.expected ? ' ' + t('(la dernière, leçon {l}, était prévue la semaine du {w}).', { l: lab(w.expected), w: fmt(w.expected.date, lang, { noYear: true }) }) : '.'}</p>
+    <p>2. ${t('Leçons comptées comme terminées : {n}', { n: w.done })} — ${t('{a} saisie(s) terminée(s) dans Rekort', { a: w.entered })}${w.extra ? ', ' + t('{b} ajoutée(s) en reprise (réglages)', { b: w.extra }) : ''}${w.pos ? ', ' + t('et tout ce qui précède la leçon {p} (position déclarée)', { p: lab(w.pos) }) : ''}.${w.current ? ' ' + t('La leçon {l}, en cours, compte pour une demie.', { l: lab(w.current) }) : ''}</p>
+    <p>3. ${t('Écart')} : <b>${w.due} − ${w.done}${w.current ? ' − 0,5' : ''}</b> → <b>${gapTxt}</b>.</p>
+    <p class="sub">${t('Si des leçons ont été faites sans être saisies (avant Rekort, cahier de textes…), le retard est faux : indiquez ci-dessous jusqu’où la classe est arrivée.')}</p>
+    ${can ? html`<label class="field"><span class="lab">${t('Position dans la fiche : terminé jusqu’à la leçon')}</span><select class="input" value=${(a && a.pos) || ''} onChange=${(e) => setPos(e.target.value)}><option value="">${t('— d’après les saisies seulement —')}</option>${w.plan.map(x => html`<option value=${x.n}>${lab(x)} · ${x.t.slice(0, 48)}</option>`)}</select></label>
+      <a class="btn soft sm" style="align-self:flex-start" href="#/settings/classes" onClick=${() => setUI({ cprog: classId })}><${Icon} n="book" />${t('Changer la fiche suivie (niveau, sous-branches, date de début)')}</a>`
+    : html`<p class="sub">${t('Pour corriger la fiche suivie ou la position, demandez à l’animateur pédagogique (Plus › Fiches de progression).')}</p>`}
+  </div></details>`;
+}
+
+/** Page « Fiches de progression » : toutes les classes (animateur) ou les miennes, avec le calcul du retard expliqué. */
+export function ProgressPage() {
+  const ctx = makeCtx(state.data), all = apView(), ps = pairs(ctx, all);
+  return html`<div class="page tpage"><div class="page-h"><div class="row"><a class="icon-btn" href="#/more" aria-label=${t('Retour')}><${Icon} n="left" /></a><h1>${t('Fiches de progression')}</h1></div></div>
+    <p class="sub">${t('Pour chaque classe : la fiche suivie, où en est l’enseignant, et le calcul du retard ou de l’avance, ligne par ligne.')}</p>
+    ${ps.length ? ps.map(p => { const w = whereAmI(ctx, p.tid, p.classId), tc = ctx.teacher(p.tid); return html`<div class="card stack" style="gap:6px"><a class="row" href=${'#/classes/' + p.classId + '/' + p.tid} style="text-decoration:none;color:inherit"><b class="grow">${(ctx.cls(p.classId) || {}).name}${all && tc ? ' · ' + tc.name : ''}</b><${Pace} w=${w} /></a>
+      ${w ? html`<${PaceWhy} ctx=${ctx} tid=${p.tid} classId=${p.classId} w=${w} />` : html`<p class="sub">${t('Pas de fiche de progression pour cette classe (programme non choisi).')}</p>`}</div>`; }) : html`<p class="sub">${t('Aucune classe.')}</p>`}</div>`;
 }

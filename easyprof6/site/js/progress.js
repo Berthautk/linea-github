@@ -78,19 +78,25 @@ export function suggestLesson(ctx, tid, classId) {
   return { n: max + 1, t: '', date: '', inProgress: false };
 }
 
-/** Où en est l'enseignant dans cette classe, par rapport à la fiche : retard ou avance, en leçons. */
+/** Où en est l'enseignant dans cette classe, par rapport à la fiche : retard ou avance, en leçons.
+ *  On compte, sans tenir compte de l'ordre : « attendues » = leçons dont la semaine prévue (fiche nationale) est passée ;
+ *  « faites » = leçons terminées saisies + leçons comptées en reprise (réglages) + toutes celles jusqu'à la position déclarée (a.pos). */
 export function whereAmI(ctx, tid, classId, today = ctx.today) {
   const a = ctx.assign.find(x => x.teacherId === tid && x.classId === classId), cls = ctx.cls(classId);
   const plan = planOf(ctx, a, cls).filter(x => x.k === 'l'); if (!plan.length) return null;
   const d = doneOf(ctx, tid, classId);
-  const dated = plan.filter(x => x.date), sixthOther = plan.some(x => x.sheet) && cls && levelOfName(cls.name) !== (plan[0].sheet === 'ls' ? 'lower sixth' : 'upper sixth');
-  const expectedIdx = dated.length ? plan.indexOf(dated.filter(x => x.date <= today).pop() || null) : -1;
-  let doneIdx = -1; plan.forEach((x, i) => { if (d.done.has(x.n)) doneIdx = i; });
-  const cur = d.inProgress != null ? plan.find(x => x.n === d.inProgress) : null;
-  const curIdx = cur ? plan.indexOf(cur) : doneIdx;
-  const gap = expectedIdx - Math.max(doneIdx, cur ? curIdx - 0.5 : -1);   // une leçon en cours compte pour une demie
-  const status = sixthOther || expectedIdx < 0 ? 'none' : gap >= 1 ? 'late' : gap <= -1 ? 'ahead' : 'ok';
-  return { expected: expectedIdx >= 0 ? plan[expectedIdx] : null, last: doneIdx >= 0 ? plan[doneIdx] : null, current: cur, status, gap: Math.round(Math.abs(gap)), total: plan.length, done: plan.filter(x => d.done.has(x.n)).length };
+  const sixthOther = plan.some(x => x.sheet) && cls && levelOfName(cls.name) !== (plan[0].sheet === 'ls' ? 'lower sixth' : 'upper sixth');
+  const due = plan.filter(x => x.date && x.date <= today);
+  const expected = due.reduce((m, x) => (!m || x.date >= m.date ? x : m), null);
+  const posIdx = a && +a.pos ? plan.findIndex(x => x.n === +a.pos) : -1;
+  const doneSet = new Set(plan.filter((x, i) => d.done.has(x.n) || i <= posIdx).map(x => x.n));
+  let extra = 0; for (const r of ctx.regul || []) if (r.teacherId === tid && r.classId === classId && (r.d || '') <= today) extra += +r.lessons || 0;
+  const doneCount = Math.min(plan.length, doneSet.size + Math.round(extra));
+  const cur = d.inProgress != null && !doneSet.has(d.inProgress) ? plan.find(x => x.n === d.inProgress) : null;
+  const gap = due.length - doneCount - (cur ? 0.5 : 0);   // une leçon en cours compte pour une demie
+  let lastIdx = -1; plan.forEach((x, i) => { if (doneSet.has(x.n)) lastIdx = i; });
+  const status = sixthOther || !due.length ? 'none' : gap >= 1 ? 'late' : gap <= -1 ? 'ahead' : 'ok';
+  return { expected, last: lastIdx >= 0 ? plan[lastIdx] : null, current: cur, status, gap: Math.round(Math.abs(gap)), total: plan.length, done: doneCount, due: due.length, entered: [...doneSet].filter(n => d.done.has(n)).length, extra: Math.round(extra), pos: posIdx >= 0 ? plan[posIdx] : null, plan };
 }
 
 /* ---------- évaluations par séquence ---------- */

@@ -35,7 +35,7 @@ export async function syncNow() {
     if (Object.keys(byT).length) push.e = Object.fromEntries(Object.entries(byT).map(([k, list]) => [k, { entries: list }]));
     const res = await api('/sync', { have: { meta: sync.metaRev, e: sync.eRev }, push }, sess.token);
     update(s => applyResult(s, res, startedAt - 1)); if (res.token) persistSession();
-    if (refreshSession(res.session)) setToast(res.session.role === 'ap' ? 'Vous êtes maintenant animateur pédagogique. Pensez à créer votre code de récupération : Réglages › Mon profil.' : 'Vous n’êtes plus animateur pédagogique : vous gardez la saisie de vos propres cours.');
+    if (refreshSession(res.session)) setToast(res.session.role === 'ap' ? 'Vous êtes maintenant animateur pédagogique. Pensez à créer votre code de récupération : Plus › Mot de passe.' : 'Vous n’êtes plus animateur pédagogique : vous gardez la saisie de vos propres cours.');
   } catch (e) {
     update(s => { s.sync.status = e.status === 401 ? 'auth' : e.offline ? 'offline' : 'error'; s.sync.error = e.message; });
   } finally { busy = false; if (again) { again = false; scheduleSync(300); } }

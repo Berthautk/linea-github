@@ -663,3 +663,12 @@ body { font-size: 16px; }
 .wrow .grow { min-width: 0; }
 .wrow.team { grid-template-columns: 34px minmax(0, 1fr) 64px auto; gap: 8px; }
 @media (max-width: 420px) { .kpi2 .k-b { gap: 4px; } .kpi2 .ring { flex: none; width: 30px !important; height: 30px !important; } }
+/* v13.2 : journée sans cours, retard expliqué, page Plus */
+.ck.off { background: var(--line); color: var(--muted); }
+.dayoff { display: flex; align-items: center; gap: 10px; background: var(--teal-l); color: var(--teal-d); border-radius: 12px; padding: 8px 12px; font-weight: 600; font-size: 14.5px; margin: 4px 0; }
+.dayblk .noclass { margin: 6px 0 2px; }
+details.why summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+details.why summary::after { content: '▾'; color: var(--muted); }
+details.why[open] summary::after { content: '▴'; }
+details.why p { margin: 0; line-height: 1.45; }
+.chips.wrap > button { white-space: normal; text-align: left; max-width: 100%; min-height: 46px; font-size: 15px; }

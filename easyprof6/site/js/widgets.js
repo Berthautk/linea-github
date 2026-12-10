@@ -71,16 +71,39 @@ export function openAbsence(ctx, tid, preset = {}) {
 import { useState } from './vendor/preact-htm.js';
 import { declareAbsence } from './actions.js';
 import { REASONS } from './consts.js';
+const QUICK = ['work', 'sick', 'mission', 'personal', 'holiday', 'school', 'classaway'];
+const dayAbs = (tid, iso) => state.data.entries.find(e => !e.deleted && e.type === 'absence' && !e.classId && e.teacherId === tid && e.date === iso);
+function ReasonPick({ value, onChange }) {
+  return html`<div class="stack" style="gap:8px"><div class="chips wrap">${QUICK.map(id => { const r = reasonOf(id); return html`<button type="button" class=${'chip pick' + (value === id ? ' on' : '')} onClick=${() => onChange(id)}>${r.icon} ${t(r.fr)}</button>`; })}</div>
+    <${Field} label=${t('Autre motif')}><${ReasonSelect} value=${value} onChange=${(e) => onChange(e.target.value)} /><//></div>`;
+}
 function AbsenceSheet({ ctx, tid, preset }) {
-  const [f, setF] = useState({ reason: preset.reason || 'sick', from: preset.from || ctx.today, to: preset.to || preset.from || ctx.today, note: '' });
+  const lang = getLang(), [f, setF] = useState({ reason: preset.reason && preset.reason !== 'unknown' ? preset.reason : '', from: preset.from || ctx.today, to: preset.to || preset.from || ctx.today, note: '' }), [err, setErr] = useState('');
   const set = (k, v) => setF(o => { const n = { ...o, [k]: v }; if (k === 'from' && n.to < v) n.to = v; return n; });
-  const go = () => { const n = declareAbsence({ teacherId: tid, from: f.from, to: f.to, reason: f.reason, note: f.note }); closeModal(); setToast(n ? t('{n} jour(s) sans cours enregistré(s).', { n }) : t('Déjà déclaré pour ces dates.')); };
+  const go = () => { if (!f.reason) return setErr(t('Choisissez le motif.')); const n = declareAbsence({ teacherId: tid, from: f.from, to: f.to, reason: f.reason, note: f.note }); closeModal(); setToast(n ? t('{n} jour(s) sans cours enregistré(s).', { n }) : t('Déjà déclaré pour ces dates.')); };
+  const one = f.from === f.to;
   return html`<${Modal} title=${t('Pas de cours')} onClose=${closeModal}>
-    <p class="sub">${t('Un jour déclaré n’est plus compté comme « saisie manquante » et aucun rappel n’est envoyé. Jour férié et activités scolaires ne comptent pas comme absence ; maladie, empêchement et mission comptent comme heures non faites.')}</p>
-    <${Field} label=${t('Motif')}><${ReasonSelect} value=${f.reason} onChange=${(e) => set('reason', e.target.value)} /><//>
-    <div class="grid2"><${Field} label=${t('Du')}><input class="input" type="date" value=${f.from} onInput=${(e) => set('from', e.target.value)} /><//><${Field} label=${t('Au')}><input class="input" type="date" min=${f.from} value=${f.to} onInput=${(e) => set('to', e.target.value)} /><//></div>
+    <div class="infobox left"><${Icon} n="calendar" size="18" /> <b>${one ? fmt(f.from, lang, { weekday: true }) : fmt(f.from, lang, { weekday: true, noYear: true }) + ' → ' + fmt(f.to, lang, { weekday: true })}</b></div>
+    <h3 class="q">${t('Pourquoi n’y a-t-il pas eu cours ?')}</h3>
+    <${ReasonPick} value=${f.reason} onChange=${(v) => { setErr(''); set('reason', v); }} />
+    <details open=${!!preset.ask}><summary class="sub">${t('Changer les dates (plusieurs jours)')}</summary><div class="grid2" style="margin-top:6px"><${Field} label=${t('Du')}><input class="input" type="date" value=${f.from} onInput=${(e) => set('from', e.target.value)} /><//><${Field} label=${t('Au')}><input class="input" type="date" min=${f.from} value=${f.to} onInput=${(e) => set('to', e.target.value)} /><//></div></details>
     <${Field} label=${t('Précision (facultatif)')}><input class="input" value=${f.note} onInput=${(e) => set('note', e.target.value)} /><//>
+    <p class="sub">${t('Les cours de ces jours ne seront plus affichés « à saisir » et aucun rappel ne sera envoyé.')}</p>
+    ${err ? html`<div class="err">${err}</div>` : null}
     <button class="btn block" onClick=${go}>${t('Enregistrer')}</button><//>`;
+}
+/** Une journée déjà déclarée « sans cours » : changer le motif, ou annuler (erreur de date). */
+export function openDayOff(ctx, tid, iso) {
+  const e = dayAbs(tid, iso); if (!e) return;
+  openModal(() => html`<${DayOff} e=${e} />`);
+}
+function DayOff({ e }) {
+  const lang = getLang(), [r, setR] = useState(e.reason || 'unknown');
+  return html`<${Modal} title=${t('Journée sans cours')} onClose=${closeModal}>
+    <div class="infobox left"><${Icon} n="calendar" size="18" /> <b>${fmt(e.date, lang, { weekday: true })}</b></div>
+    <h3 class="q">${t('Motif')}</h3><${ReasonPick} value=${r} onChange=${setR} />
+    <button class="btn block" onClick=${() => { saveEntry({ ...e, reason: r }); closeModal(); setToast(t('Motif modifié.')); }}>${t('Enregistrer le motif')}</button>
+    <button class="btn danger block" onClick=${() => { deleteEntry(e.id); closeModal(); setToast(t('Journée remise : ses cours sont de nouveau à saisir.')); }}><${Icon} n="trash" />${t('Annuler : j’ai eu cours ce jour-là (erreur)')}</button><//>`;
 }
 
 /* ---------- années scolaires ---------- */

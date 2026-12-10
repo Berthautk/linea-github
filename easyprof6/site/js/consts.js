@@ -10,7 +10,7 @@ export const TYPES = [
   { id: 'correction', fr: 'Remédiation', en: 'Remediation', icon: '🩹' },   // correction de l’évaluation et remise des copies
 ];
 // Motifs d'absence ou de jour sans cours. « out » = retiré des heures dues (ce n'est pas la faute de l'enseignant) ; sinon les heures restent dues mais non faites.
-// L'animateur peut changer ce classement pour chaque motif (Réglages › Année scolaire). « other » reste en dernier : c'est le motif de repli.
+// L'animateur peut changer ce classement pour chaque motif (Plus › Année scolaire). « other » reste en dernier : c'est le motif de repli.
 export const REASONS = [
   { id: 'holiday', fr: 'Jour férié', en: 'Public holiday', icon: '🎌', out: true },
   { id: 'teacherday', fr: 'Journée de l’enseignant', en: 'Teachers’ Day', icon: '🍎', out: true },
@@ -24,6 +24,7 @@ export const REASONS = [
   { id: 'sick', fr: 'Maladie', en: 'Sick leave', icon: '🤒', out: false },
   { id: 'leave', fr: 'Congé autorisé (maternité, annuel, permission)', en: 'Authorised leave (maternity, annual, permission)', icon: '🏖️', out: false },
   { id: 'personal', fr: 'Empêchement personnel', en: 'Personal impediment', icon: '🧳', out: false },
+  { id: 'work', fr: 'Travail hors de la classe (correction de copies, préparation)', en: 'Work outside class (marking scripts, preparation)', icon: '🖊️', out: false },
   { id: 'mission', fr: 'Mission / formation / réunion', en: 'Mission / training / meeting', icon: '📋', out: false },
   { id: 'transport', fr: 'Retard ou panne de transport', en: 'Transport delay or breakdown', icon: '🚗', out: false },
   { id: 'unknown', fr: 'Absent, motif inconnu', en: 'Absent, reason unknown', icon: '❔', out: false },

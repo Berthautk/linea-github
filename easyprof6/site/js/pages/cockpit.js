@@ -49,7 +49,7 @@ function watchList(ctx) {
   const ev = evalWeeks(ctx).filter(w => w.f && w.f <= ctx.today).pop();
   if (ev) {
     const R = seqResults(ctx), cls = [...new Set(ctx.assign.map(a => a.classId))].filter(id => ctx.cls(id)), got = cls.filter(c => R[c] && R[c][ev.seq] && R[c][ev.seq].remed).length;
-    if (cls.length && got < cls.length) out.push({ score: 5, ic: 'chart', tone: 'warn', href: '#/report', onClick: () => setUI({ rtab: 'recap' }), text: html`${t('Séquence {s}', { s: ev.seq })} : <em>${got > 1 ? t('{a} classes sur {b}', { a: got, b: cls.length }) : t('{a} classe sur {b}', { a: got, b: cls.length })}</em> ${t('ont leurs résultats')}` });
+    if (cls.length && got < cls.length) out.push({ score: 5, ic: 'chart', tone: 'warn', href: '#/report/recap', onClick: () => setUI({ rtab: 'recap' }), text: html`${t('Séquence {s}', { s: ev.seq })} : <em>${got > 1 ? t('{a} classes sur {b}', { a: got, b: cls.length }) : t('{a} classe sur {b}', { a: got, b: cls.length })}</em> ${t('ont leurs résultats')}` });
   }
   return out.sort((a, b) => b.score - a.score);
 }
@@ -76,7 +76,7 @@ export function ApToday({ live, extras }) {
         <span class="tbar">${W.due ? html`<${Bar} value=${Math.min(100, W.hours / W.due * 100)} /><small>${num1(W.hours)} / ${num1(W.due)}</small>` : html`<small>${num1(W.hours)} h</small>`}</span>${idle ? html`<span class="pace bad"><${Icon} n="calendar" size="14" />${t('Inactif ({n} j)', { n: A.since })}</span>` : w ? shortPace(w) : html`<span></span>`}</a>`; })}</div>
     <div class="tcard titled"><div class="tc-title"><${Icon} n="bolt" size="20" /><h2>${t('Raccourcis')}</h2></div>
       <div class="shortcuts"><a class="sc teal" href="#/week"><${Icon} n="users" size="24" /><b>${t('Faire la ronde en classe')}</b><${Icon} n="right" size="18" /></a>
-      <a class="sc apri" href="#/report" onClick=${() => setUI({ rtab: 'recap' })}><${Icon} n="file" size="24" /><b>${t('Préparer la fiche du Censorat')}</b><${Icon} n="right" size="18" /></a></div></div>
+      <a class="sc apri" href="#/report/recap" onClick=${() => setUI({ rtab: 'recap' })}><${Icon} n="file" size="24" /><b>${t('Préparer la fiche du Censorat')}</b><${Icon} n="right" size="18" /></a></div></div>
     <a class="tcard link-row" href="#/stats" onClick=${() => setScope('dept')}><${Icon} n="chart" size="20" /><b class="grow">${t('Tableau de bord complet du département')}</b><${Icon} n="right" size="20" /></a>
     ${extras}
     <${Setup} ctx=${live} />

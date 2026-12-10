@@ -1,5 +1,5 @@
 // Fichier généré par tools/gen-sw.mjs : ne pas modifier à la main.
-const VERSION = 'b7ee0c960d';
+const VERSION = '096d6d300d';
 const CACHE = 'ep6-' + VERSION;
 const ASSETS = [
  "/",

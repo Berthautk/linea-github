@@ -59,7 +59,7 @@ await step('B. Le collègue se connecte et saisit', async () => {
   await tp.waitForSelector('text=Form 3 A'); await tp.waitForTimeout(600);
   const body = await tp.innerText('body');
   ok(/Bonjour, Noura/.test(body) && /Mes cours d’aujourd’hui/.test(body) && /Form 3 A/.test(body), 'B1 accueil simplifié : prénom, « Mes cours d’aujourd’hui » et la classe du jour');
-  ok(!/Pour bien démarrer|Ronde en classe|Rappeler/.test(body) && (await tp.locator('nav.nav > a:not(.nav-me)').count()) === 5 && !(await tp.locator('nav.nav a[href="#/team"]').count()), 'B2 le collègue a 5 places (Aujourd’hui · Classes · Saisir · Fiches · Moi) et aucun outil d’animateur');
+  ok(!/Pour bien démarrer|Ronde en classe|Rappeler/.test(body) && (await tp.locator('nav.nav > a:not(.nav-me)').count()) === 5 && !(await tp.locator('nav.nav a[href="#/team"]').count()), 'B2 le collègue a 5 places (Aujourd’hui · Classes · Saisir · Ma semaine · Plus) et aucun outil d’animateur');
   ok(/Semaine de la séquence 1/.test(body), 'B1b semaine d’évaluation harmonisée (12–16 oct.) signalée sur l’accueil');
   await tp.getByRole('button', { name: /Saisir ce cours/ }).click(); await tp.waitForSelector('.sheet .quick');
   ok(/Quelle séquence/.test(await tp.innerText('.sheet')), 'B2d pendant la semaine d’évaluation, « Évaluation » est proposée d’office');
@@ -123,8 +123,9 @@ await step('K. Plusieurs activités dans un cours ; remédiation', async () => {
 await step('E. Jour sans cours et fiche d’inspection', async () => {
   await go(tp, url, '#/mine'); await tp.getByRole('button', { name: /pas eu cours/ }).first().click();
   await tp.locator('.sheet input[type=date]').first().fill('2026-10-13'); await tp.locator('.sheet input[type=date]').nth(1).fill('2026-10-13');
+  await tp.locator('.sheet').getByRole('button', { name: /Travail hors de la classe/ }).click();
   await tp.getByRole('button', { name: 'Enregistrer', exact: true }).click(); await tp.waitForTimeout(500);
-  await go(tp, url, '#/lessons'); ok(/motif inconnu/i.test(await tp.innerText('body')), 'E1 jour sans cours enregistré et visible dans l’historique');
+  await go(tp, url, '#/lessons'); ok(/Travail hors de la classe/i.test(await tp.innerText('body')), 'E1 jour sans cours enregistré (motif « correction de copies ») et visible dans l’historique');
   await go(apPage, url, '#/report'); await apPage.waitForTimeout(600);
   const paper = await apPage.locator('.paper').first().innerText();
   ok(/FICHE DE L’INSPECTION NATIONALE/i.test(paper) && /GEOGRAPHY|GÉOGRAPHIE|Géographie/i.test(paper) && /GBHS GAROUA/.test(paper), 'E2 fiche officielle : en-tête, établissement, discipline');
@@ -155,9 +156,20 @@ await step('E. Jour sans cours et fiche d’inspection', async () => {
   await go(apPage, url, '#/settings/guide'); ok(/Une fois, au départ/.test(await apPage.innerText('.page')), 'E9 le mode d’emploi est accessible');
 });
 
+await step('P. Onglet Plus : tout est classé, rien de caché', async () => {
+  ok((await apPage.locator('nav.nav > a:not(.nav-me)[href="#/more"]').count()) === 1 && !(await apPage.locator('nav.nav a[href="#/report"]').count()), 'P1 « Plus » remplace « Fiches » dans la barre du bas');
+  await nav(apPage, 'more'); await apPage.waitForSelector('.mepage'); const m = await apPage.innerText('.page');
+  ok(['Fiche d’inspection', 'Fiche pédagogique (Censorat)', 'En-tête des fiches', 'Travaux pratiques sur les fiches', 'Ma semaine', 'Mot de passe', 'Trimestres', 'Motifs d’absence', 'Passer la main', 'À propos de Rekort', 'Politique de confidentialité', 'Se déconnecter'].every(x => m.includes(x)) && /version 13\.2/.test(m), 'P2 Plus liste fiches, compte, département, aide, à propos, confidentialité, version');
+  await apPage.locator('a.mrow', { hasText: 'En-tête des fiches' }).click(); await apPage.waitForTimeout(300); const h = await apPage.innerText('.page');
+  ok(/Texte à gauche/.test(h) && !/Pauses de la journée/.test(h) && !/Établissement\n/.test(h.slice(0, 40)), 'P3 « En-tête des fiches » n’affiche que l’en-tête');
+  await go(apPage, url, '#/privacy'); ok(/Qui voit quoi/.test(await apPage.innerText('.page')), 'P4 politique de confidentialité lisible');
+  await go(apPage, url, '#/progression'); ok(/Pourquoi ce chiffre/.test(await apPage.innerText('.page')), 'P5 fiches de progression : le calcul du retard est expliqué');
+  await go(apPage, url, '#/report/recap'); ok(/FICHE PÉDAGOGIQUE DE SUIVI/i.test(await apPage.innerText('body')), 'P6 Plus › Fiche pédagogique ouvre directement la bonne fiche');
+});
+
 await step('F. Mot de passe oublié (animateur)', async () => {
   const p = await newPage(browser, url, {}); const code = await signup(p.page, { name: 'Mr. AUTRE Prof', username: 'autre.prof', school: 'LYCÉE DE TEST', discipline: 'Histoire' });
-  await p.page.evaluate(() => { location.hash = '#/settings/profile'; }); await p.page.waitForTimeout(300);
+  await p.page.evaluate(() => { location.hash = '#/more'; }); await p.page.waitForTimeout(300);
   await p.page.locator('.page').getByRole('button', { name: /^Se déconnecter$/ }).click(); await p.page.locator('.sheet').getByRole('button', { name: /^Se déconnecter$/ }).click(); await p.page.waitForSelector('.auth');
   await p.page.getByRole('button', { name: /mot de passe oublié/i }).click();
   await p.page.getByLabel(/^identifiant/i).fill('autre.prof'); await p.page.getByLabel(/code de récupération/i).fill(code.toLowerCase()); await p.page.getByLabel(/nouveau mot de passe/i).fill('nouveau99');
@@ -181,11 +193,11 @@ await step('S. Sixth Form : sous-branches', async () => {
 });
 
 await step('I. Transfert du rôle d’animateur', async () => {
-  await go(apPage, url, '#/settings/team'); await apPage.getByRole('button', { name: 'Transférer…' }).click();
-  await apPage.locator('.sheet select').selectOption({ label: 'Mme ASTHA Noura' }); await apPage.locator('.sheet input[type=password]').fill('secret1'); await apPage.getByRole('button', { name: 'Transférer le rôle' }).click(); await apPage.waitForTimeout(1200);
-  await go(apPage, url, '#/settings'); ok(!/Collègues, identifiants et emplois du temps/.test(await apPage.innerText('.page')), 'I1 l’ancien animateur n’a plus les réglages d’animateur');
-  await tp.locator('.sync').first().click(); await tp.waitForTimeout(1200); await go(tp, url, '#/settings');
-  ok(/Collègues, identifiants et emplois du temps/.test(await tp.innerText('.page')), 'I2 le nouvel animateur reçoit les réglages d’animateur automatiquement');
+  await go(apPage, url, '#/more'); await apPage.getByRole('button', { name: /Passer la main/ }).click();
+  await apPage.locator('.sheet select').selectOption({ label: 'Mme ASTHA Noura' }); await apPage.locator('.sheet input[type=password]').fill('secret1'); await apPage.getByRole('button', { name: 'Transférer le rôle', exact: true }).click(); await apPage.waitForTimeout(1200);
+  await go(apPage, url, '#/more'); ok(!/Collègues et emplois du temps/.test(await apPage.innerText('.page')), 'I1 l’ancien animateur n’a plus les réglages d’animateur');
+  await tp.locator('.sync').first().click(); await tp.waitForTimeout(1200); await go(tp, url, '#/more');
+  ok(/Collègues et emplois du temps/.test(await tp.innerText('.page')), 'I2 le nouvel animateur reçoit les réglages d’animateur automatiquement');
 });
 
 await step('G. Application installable hors ligne (service worker)', async () => {

@@ -13,7 +13,7 @@ export function Onboarding() {
   const [i, setI] = useState(0);
   const cards = [
     { title: t('Après chaque cours, touchez ＋'), text: t('En quelques secondes, vous enregistrez le cours que vous venez de donner.'),
-      pic: html`<div class="ob-nav"><span><${Icon} n="home" />${t('Aujourd’hui')}</span><span><${Icon} n="layers" />${t('Classes')}</span><span class="add"><i><${Icon} n="plus" /></i></span><span><${Icon} n="file" />${t('Fiches')}</span><span><${Icon} n="user" />${t('Moi')}</span></div>` },
+      pic: html`<div class="ob-nav"><span><${Icon} n="home" />${t('Aujourd’hui')}</span><span><${Icon} n="layers" />${t('Classes')}</span><span class="add"><i><${Icon} n="plus" /></i></span><span><${Icon} n="calendar" />${t('Ma semaine')}</span><span><${Icon} n="grid" />${t('Plus')}</span></div>` },
     { title: t('Rekort sait déjà ce que vous enseignez'), text: t('Vos classes, votre emploi du temps et la fiche de progression nationale sont déjà en place : la leçon du jour vous est proposée.'),
       pic: html`<div class="ob-card"><b>Form 3 B</b><span><${Icon} n="clock" size="16" /> 2 ${t('périodes')}</span><span><${Icon} n="book" size="16" /> ${t('Leçon 18')}</span><span class="pace ok"><b>✓</b>${t('Prêt à être enregistré')}</span></div>` },
     { title: t('Vos fiches se font toutes seules'), text: t('Fiche de l’Inspection et fiche du Censorat (VP office) : prêtes à imprimer, sans rien recopier.'),

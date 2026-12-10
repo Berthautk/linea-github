@@ -6,7 +6,7 @@ import { num1, Bar, Pace } from '../ui.js';
 import { todaySlots, stats, periodOf, coverTotals, gapReport } from '../calc.js';
 import { state, myId, me, setToast, isAP } from '../store.js';
 import { saveEntry, deleteEntry } from '../actions.js';
-import { openAbsence } from '../widgets.js';
+import { openAbsence, openDayOff } from '../widgets.js';
 import { typeOf, reasonOf } from '../consts.js';
 import { addDays, mondayOf, fmt, endFor } from '../dates.js';
 import { whereAmI, evalWeekOf, suggestLesson, termWeek } from '../progress.js';
@@ -45,6 +45,8 @@ const hm = (x) => String(x || '').replace(/^0?(\d{1,2}):(\d\d)$/, (_, h, m) => (
 export function TodayCourses({ live, tid, compact }) {
   const td = todaySlots(live, tid, live.today), w = evalWeekOf(live, live.today);
   if (!td.teaching || !td.rows.length) return null;
+  if (td.reason) return html`<div class="tcard today"><div class="tc-title"><${Icon} n="calendar" size="20" /><h2>${t('Mes cours d’aujourd’hui')}</h2></div>
+    <div class="dayoff"><span class="grow">${reasonOf(td.reason).icon} ${t('Pas de cours aujourd’hui')} · ${t(reasonOf(td.reason).fr)}</span><button class="btn ghost sm" onClick=${() => openDayOff(live, tid, live.today)}>${t('Modifier')}</button></div></div>`;
   return html`<div class="tcard today"><div class="tc-title"><${Icon} n="calendar" size="20" /><h2>${t('Mes cours d’aujourd’hui')}</h2><span class="sub">${td.rows.length > 1 ? t('{n} cours', { n: td.rows.length }) : t('1 cours')}</span></div>
     ${td.rows.map(r => { const es = td.entries.filter(e => e.classId === r.c), sg = suggestLesson(live, tid, r.c), per = Math.max(1, Math.round(r.h));
       return html`<div class="crs"><span class="crs-ic"><${Icon} n="book" /></span><div class="grow"><b>${cname(live, r.c)}</b>
@@ -60,9 +62,8 @@ export function WhereRows({ live, tid }) {
   const mine = [...new Set(live.assign.filter(a => a.teacherId === tid).map(a => a.classId))].filter(id => live.cls(id));
   const rows = mine.map(cid => ({ cid, w: whereAmI(live, tid, cid) })).filter(x => x.w);
   if (!rows.length) return null;
-  const lab = (x) => (x ? x.n : '—');
   return html`<div class="tc-title out"><${Icon} n="chart" size="20" /><h2>${t('Où j’en suis')}</h2></div><div class="tcard rows">
-    ${rows.map(({ cid, w }) => html`<a class="wrow" href=${'#/classes/' + cid + '/' + tid}><div class="grow"><b>${cname(live, cid)}</b><span class="sub">${t('Leçon {a} / attendue : {b}', { a: w.current ? lab(w.current) : lab(w.last), b: lab(w.expected) })}</span></div><${Pace} w=${w} /><${Icon} n="right" size="18" /></a>`)}</div>`;
+    ${rows.map(({ cid, w }) => html`<a class="wrow" href=${'#/classes/' + cid + '/' + tid}><div class="grow"><b>${cname(live, cid)}</b><span class="sub">${t('{d} leçons faites · {e} attendues à ce jour', { d: w.done, e: w.due })}</span></div><${Pace} w=${w} /><${Icon} n="right" size="18" /></a>`)}</div>`;
 }
 
 /** Accueil de l'enseignant. */
@@ -106,8 +107,12 @@ export function MyCourses({ ctx }) {
     const rows = td.rows.map(r => { const es = td.entries.filter(e => e.classId === r.c); if (past && !td.reason) { due++; if (r.done) done++; }
       if (r.done) return es.map(e => html`<div class="crow"><div class=${'ck ' + (e.type === 'lesson' && e.done === false ? 'half' : 'ok')}>${icon(e)}</div><div class="grow"><b>${cname(ctx, e.classId)}</b><span>${entryText(ctx, e)}</span></div><button class="btn ghost sm" onClick=${() => openQuickLog(ctx, tid, { entry: e })}>${t('Modifier')}</button></div>`);
       if (r.absent) return html`<div class="crow"><div class="ck bad">✗</div><div class="grow"><b>${cname(ctx, r.c)}</b><span>${t('Absent')} · ${t(reasonOf(r.absent).fr)}</span></div></div>`;
+      if (td.reason) return html`<div class="crow"><div class="ck off">—</div><div class="grow"><b>${cname(ctx, r.c)}${r.st ? ' · ' + r.st : ''}</b><span>${t('Pas de cours ce jour-là')}</span></div></div>`;
       return html`<div class=${'crow' + (past ? ' miss' : '')}><div class=${'ck ' + (past ? 'bad' : '')}>${past ? '!' : '·'}</div><div class="grow"><b>${cname(ctx, r.c)}${r.st ? ' · ' + r.st : ''}</b><span>${past ? t('Pas encore saisi') : t('À venir')}</span></div>${past ? html`<button class="btn sm" onClick=${() => openQuickLog(ctx, tid, { classId: r.c, date: iso })}>${t('Saisir')}</button>` : null}</div>`; });
-    return html`<div class="dayblk"><div class="day cap">${fmt(iso, lang, { weekday: true, noYear: true })}${td.reason ? ' · ' + reasonOf(td.reason).icon + ' ' + t(reasonOf(td.reason).fr) : ''}</div>${rows}
+    const miss = past && !td.reason && td.rows.some(r => !r.done && !r.absent);
+    return html`<div class="dayblk"><div class="day cap">${fmt(iso, lang, { weekday: true, noYear: true })}${td.reason ? ' · ' + reasonOf(td.reason).icon + ' ' + t(reasonOf(td.reason).fr) : ''}</div>
+      ${td.reason ? html`<div class="dayoff"><span class="grow">${t('Journée déclarée sans cours : rien à saisir ce jour-là.')}</span><button class="btn ghost sm" onClick=${() => openDayOff(ctx, tid, iso)}>${t('Modifier')}</button></div>` : null}${rows}
+      ${miss ? html`<button class="btn ghost sm noclass" onClick=${() => openAbsence(ctx, tid, { from: iso, to: iso, reason: 'unknown' })}><${Icon} n="calendar" size="16" />${t('Je n’ai pas fait cours ce jour-là')}</button>` : null}
       ${extra.map(e => html`<div class="crow"><div class="ck ok">${icon(e)}</div><div class="grow"><b>${cname(ctx, e.classId)}</b><span>${entryText(ctx, e)}</span></div><button class="btn ghost sm" onClick=${() => openQuickLog(ctx, tid, { entry: e })}>${t('Modifier')}</button></div>`)}</div>`;
   });
   return html`<div class="page tpage"><div class="page-h"><h1>${t('Ma semaine')}</h1></div>
@@ -115,5 +120,5 @@ export function MyCourses({ ctx }) {
     ${due ? html`<div class=${done === due ? 'okbox' : 'warnbox'}>${t('Cette semaine : {d} cours saisis sur {n}', { d: done, n: due })}${done < due ? ' · ' + t('{k} à compléter', { k: due - done }) : ' ✓'}</div>` : null}
     ${blocks.some(Boolean) ? blocks : html`<p class="sub">${t('Aucun cours prévu cette semaine dans votre emploi du temps.')}</p>`}
     <button class="btn block big" onClick=${() => openQuickLog(ctx, tid, {})}><${Icon} n="plus" />${t('Saisir un autre cours')}</button>
-    <button class="btn ghost block" onClick=${() => openAbsence(ctx, tid, { from: ctx.today, to: ctx.today, reason: 'unknown' })}>${t('Je n’ai pas eu cours (absence, jour férié, sortie…)')}</button></div>`;
+    <button class="btn ghost block" onClick=${() => openAbsence(ctx, tid, { from: ctx.today, to: ctx.today, reason: 'unknown', ask: true })}>${t('Je n’ai pas eu cours (absence, jour férié, sortie…)')}</button></div>`;
 }

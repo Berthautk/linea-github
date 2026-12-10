@@ -464,3 +464,20 @@ test('un seul chiffre partout : le taux du tableau de bord = celui des fiches (p
   const c = makeCtx(st, '2026-10-14'), T = c.terms[0], S = stats(c, 'K', T.start, T.end), F = followUp(c, T.start, T.end, 'K').total;
   assert.equal(S.rateL, F.rateL); assert.equal(S.rate, F.rateH); assert.ok(S.rateL <= 100 && S.rate <= 100);
 });
+
+test('retard : Sixth avec sous-branches cochées dans le désordre, position déclarée, reprise comptée', async () => {
+  const { whereAmI, planOf } = await import('../site/js/progress.js');
+  const cls = [{ id: 'LS', name: 'Lower Sixth Arts', level: 'Lower Sixth', effectif: {} }];
+  const st = mk({ classes: cls, assign: [{ id: 'K:LS', teacherId: 'K', classId: 'LS', th: 0, sbs: 'bio,geomo,met,clim,hydro', hours: 0 }], entries: [] });
+  const c = makeCtx(st, '2026-10-19'), plan = planOf(c, c.assign[0], c.cls('LS')).filter(x => x.k === 'l');
+  const dueNow = plan.filter(x => x.date && x.date <= '2026-10-19').length;
+  const w = whereAmI(c, 'K', 'LS'); assert.equal(w.due, dueNow); assert.equal(w.gap, dueNow, 'rien de saisi : retard = leçons attendues, pas l’index dans une liste désordonnée');
+  assert.ok(w.gap < 40);
+  // position déclarée : tout jusqu'à la 5e leçon de météo
+  const m5 = plan.find(x => x.branch && /meteo/i.test(x.branch) && x.num === 5) || plan.find(x => x.num === 5);
+  st.assign[0].pos = m5.n; const w2 = whereAmI(makeCtx(st, '2026-10-19'), 'K', 'LS');
+  assert.equal(w2.done, plan.indexOf(m5) + 1); assert.equal(w2.gap, Math.abs(dueNow - w2.done));
+  // reprise (régularisation) : leçons ajoutées
+  st.assign[0].pos = 0; st.regul = [{ id: 'r', teacherId: 'K', classId: 'LS', d: '2026-09-07', d2: '2026-10-01', h: 0, lessons: 4 }];
+  assert.equal(whereAmI(makeCtx(st, '2026-10-19'), 'K', 'LS').done, 4);
+});

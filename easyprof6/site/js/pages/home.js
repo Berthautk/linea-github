@@ -47,7 +47,7 @@ function Alerts({ S }) {
 }
 
 function Classes({ rows, ctx, tid }) {
-  if (!rows.length) return html`<div class="card"><${Empty} icon="📚" title=${t('Aucune classe affectée')} text=${isAP() && tid === myId() ? t('Indiquez vos classes et le nombre de leçons prévues dans Réglages › Équipe › vous.') : t('Votre animateur pédagogique doit indiquer vos classes et le nombre de leçons prévues dans chaque classe.')}>
+  if (!rows.length) return html`<div class="card"><${Empty} icon="📚" title=${t('Aucune classe affectée')} text=${isAP() && tid === myId() ? t('Indiquez vos classes et le nombre de leçons prévues dans Plus › Équipe › vous.') : t('Votre animateur pédagogique doit indiquer vos classes et le nombre de leçons prévues dans chaque classe.')}>
     ${isAP() ? html`<a class="btn sm" href="#/settings/team">${t('Ouvrir Équipe')}</a>` : null}<//></div>`;
   return html`<div class="card"><div class="card-h"><h3>${t('Mon avancement par classe')}</h3><span class="sub">${t('Le trait montre où vous devriez en être aujourd’hui.')}</span></div>
     <div class="stack" style="gap:16px">${rows.map(r => html`<div class="stack" style="gap:6px"><div class="row"><b class="grow">${r.name}</b>${statusChip(r.status)}</div>
@@ -191,7 +191,7 @@ function Welcome({ ctx }) {
   const tc = ctx.teacher(myId()), hasTT = tc && (tc.slots || []).some(sl => +sl.h > 0), done = () => { try { localStorage.setItem(WELCOME, '1'); } catch { } setHide(true); };
   return html`<div class="card stack" style="border:2px solid var(--teal)"><div class="card-h"><h3>👋 ${t('Bienvenue sur Rekort : 3 étapes')}</h3><button class="btn ghost sm" onClick=${done}>${t('C’est fait')}</button></div>
     <ol class="guide"><li>${hasTT ? t('Votre emploi du temps est prêt : vérifiez-le dans Saisir › « Ma semaine », et signalez toute erreur à votre animateur.') : t('Votre emploi du temps n’est pas encore saisi : demandez à votre animateur pédagogique de l’ajouter.')}</li>
-      <li>${t('Activez le rappel du soir (carte ⏰ ci-dessous ou Réglages › Mon profil) : votre téléphone vous rappellera de cocher vos cours.')}</li>
+      <li>${t('Activez le rappel du soir (carte ⏰ ci-dessous ou Plus › Rappel du soir) : votre téléphone vous rappellera de cocher vos cours.')}</li>
       <li>${t('Chaque soir de cours : en haut de l’Accueil, touchez « Fait » ou « Absent » pour chaque cours. C’est tout !')}</li></ol></div>`;
 }
 /** Une seule fois : proposer les rappels du soir dans le calendrier du téléphone. */

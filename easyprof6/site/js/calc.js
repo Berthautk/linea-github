@@ -1,7 +1,8 @@
 // Moteur de calcul Rekort : heures dues / faites, leçons attendues (rythme), retards, périodes, fiche d'inspection.
 // Fonctions pures : aucune dépendance à l'écran. `state` = { dept, teachers, classes, assign, regul, entries }.
 import { dow, eachDay, addDays, minISO, maxISO, diffDays, mondayOf, monthStart, monthEnd, addMonths, todayISO, endFor, timeToMin } from './dates.js';
-import { reasonOf, isLessonType, THRESHOLDS } from './consts.js';
+import { reasonOf, isLessonType, isResOnly, THRESHOLDS } from './consts.js';
+import { displayShort } from './shared/names.js';
 import { seqResults, cumulate, evalWeeks, planOf } from './progress.js';
 
 export const r1 = (x) => Math.round(x * 10) / 10;
@@ -13,7 +14,7 @@ export function makeCtx(state, today = todayISO()) {
   const terms = (dept.terms || []).filter(t => t.start && t.end).map(t => ({ ...t, last: t.end })).sort((a, b) => (a.start < b.start ? -1 : 1));
   const off = new Set();
   for (const r of dept.calendar || []) if (r.f) eachDay(r.f, r.t || r.f).forEach(d => off.add(d));
-  const teachers = (state.teachers || []).filter(t => !t.deleted);
+  const teachers = (state.teachers || []).filter(t => !t.deleted).map(t => ({ ...t, short: displayShort(t) }));   // nom de famille sur les fiches, jamais le prénom
   const classes = (state.classes || []).filter(c => !c.deleted);
   const assign = (state.assign || []).filter(a => !a.deleted);
   const regul = (state.regul || []).filter(r => !r.deleted);
@@ -104,7 +105,7 @@ export function doneRange(ctx, tid, ps, pe) {
     else if (e.type === 'orientation') out.orientationH += h;
     else if (e.type === 'assessment' || e.type === 'correction') out.assessH += h;   // évaluations et corrections : heures comptées, jamais des leçons
     if (e.digital) out.digital++;
-    if (e.eval) { out.evaluated += +e.eval.evaluated || 0; out.passed += +e.eval.passed || 0; }
+    if (e.eval && !(e.type === 'assessment' && e.res)) { out.evaluated += +e.eval.evaluated || 0; out.passed += +e.eval.passed || 0; }   // le jour de l'évaluation n'a pas encore de réussites : le compter doublerait les évalués et diviserait le taux par deux
   }
   return out;
 }
@@ -251,7 +252,7 @@ export function todaySlots(ctx, tid, iso = ctx.today) {
   if (!ctx.isTeaching(iso)) return { rows, teaching: false, off: ctx.off.has(iso), reason, entries: mine };
   for (const s of (t && t.slots) || []) {
     if (+s.d !== dow(iso) || (s.tm && ctx.termOf(iso) && s.tm !== ctx.termOf(iso)) || (s.only && s.only.length && !s.only.includes(iso))) continue;
-    const done = mine.some(e => e.classId === s.c), sa = (ctx.absSlot[tid] || {})[iso + '|' + s.c];
+    const done = mine.some(e => e.classId === s.c && !isResOnly(e)), sa = (ctx.absSlot[tid] || {})[iso + '|' + s.c];
     rows.push({ c: s.c, h: +s.h || 0, st: s.st || '', en: s.en || (s.st ? endFor(s.st, s.h, ctx.dept.breaks, ctx.dept.period) : ''), done, absent: done ? '' : sa || '' });
   }
   rows.sort((a, b) => (a.st < b.st ? -1 : a.st > b.st ? 1 : 0));
@@ -477,13 +478,17 @@ export function followUp(ctx, ps, pe, tid = null) {
     const seqs = Object.entries(SEQ[c.id] || {}).filter(([q, r]) => inPeriod(q, r)).map(([, r]) => r), cum = cumulate(seqs);
     const size = seqs.length ? Math.max(...seqs.map(r => r.cf + r.cg)) : 0, eff = size || +((c.effectif || {}).total) || 0;
     const hasEv = seqs.length > 0 || !!lastEval;
-    const ev = seqs.length ? cum.comp : lastEval ? lastEval.evaluated : 0, ok = seqs.length ? cum.pass : lastEval ? lastEval.passed : 0, evBase = eff * Math.max(1, seqs.length);
+    // une période de plusieurs séquences ne fait pas d'élèves en plus : on prend la moyenne par séquence (36 et 32 évalués → 34), jamais leur somme (68 pour 36 élèves)
+    const rem = seqs.filter(r => r.remed), avg = (v, n) => (n ? Math.round(v / n) : 0), sumOf = (l, f) => l.reduce((s, r) => s + f(r), 0);
+    const ev = seqs.length ? avg(cum.comp, seqs.length) : lastEval ? lastEval.evaluated : 0;
+    const ok = seqs.length ? avg(sumOf(rem, r => r.rf + r.rg), rem.length) : lastEval ? lastEval.passed : 0;
+    const evR = seqs.length ? avg(sumOf(rem, r => r.pf + r.pg), rem.length) : ev, evBase = eff;
     return { id: c.id, name: c.name, cycle: c.cycle, teachers: [...ids].map(i => (ctx.teacher(i) || {}).short || (ctx.teacher(i) || {}).name || '').filter(Boolean),
-      planL: cc.planL, doneL: cc.doneL, rawL: cc.rawL, planH: cc.planH, doneH: cc.doneH, rawH: cc.rawH, planPr: cc.planPr, pr: cc.donePr, planDg: cc.planDg, digital: cc.doneDg, eff, ev, ok, evBase, hasEv: hasEv ? 1 : 0, nSeq: seqs.length, remed: cum.remed };
+      planL: cc.planL, doneL: cc.doneL, rawL: cc.rawL, planH: cc.planH, doneH: cc.doneH, rawH: cc.rawH, planPr: cc.planPr, pr: cc.donePr, planDg: cc.planDg, digital: cc.doneDg, eff, ev, ok, evR, evBase, hasEv: hasEv ? 1 : 0, nSeq: seqs.length, remed: cum.remed };
   });
-  const fin = (r) => ({ ...r, rateL: pct(r.doneL, r.planL), rateH: pct(r.doneH, r.planH), ratePr: pct(r.pr, r.planPr), rateDg: pct(r.digital, r.planDg), rateEv: Math.min(100, pct(r.ev, r.evBase || r.eff)), rateOk: pct(r.ok, r.ev) });
-  const KEYS = ['planL', 'doneL', 'rawL', 'planH', 'doneH', 'rawH', 'planPr', 'pr', 'planDg', 'digital', 'eff', 'ev', 'ok', 'evBase', 'hasEv', 'remed'];
-  const sum = (list) => fin(list.reduce((a, r) => { for (const k of KEYS) a[k] += r.hasEv || (k !== 'ev' && k !== 'ok' && k !== 'evBase') ? r[k] : 0; return a; }, Object.fromEntries(KEYS.map(k => [k, 0]))));
+  const fin = (r) => ({ ...r, rateL: pct(r.doneL, r.planL), rateH: pct(r.doneH, r.planH), ratePr: pct(r.pr, r.planPr), rateDg: pct(r.digital, r.planDg), rateEv: Math.min(100, pct(r.ev, r.evBase || r.eff)), rateOk: pct(r.ok, r.evR) });
+  const KEYS = ['planL', 'doneL', 'rawL', 'planH', 'doneH', 'rawH', 'planPr', 'pr', 'planDg', 'digital', 'eff', 'ev', 'ok', 'evR', 'evBase', 'hasEv', 'remed'];
+  const sum = (list) => fin(list.reduce((a, r) => { for (const k of KEYS) a[k] += r.hasEv || (k !== 'ev' && k !== 'ok' && k !== 'evR' && k !== 'evBase') ? r[k] : 0; return a; }, Object.fromEntries(KEYS.map(k => [k, 0]))));
   const all = rows.map(fin), g1 = all.filter(r => r.cycle !== '2nd'), g2 = all.filter(r => r.cycle === '2nd');
   return { g1, g2, t1: sum(g1), t2: sum(g2), total: sum(all), over: all.filter(r => r.rawL > r.planL + 0.05 || r.rawH > r.planH + 0.05), n: all.length };
 }

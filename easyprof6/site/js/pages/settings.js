@@ -4,6 +4,7 @@ import { t, getLang } from '../i18n.js';
 import { Icon } from '../icons.js';
 import { Field, PasswordInput, DraftInput, SaveBar, askLogout, isInstalled, Seg, Chip, Empty, Modal, openModal, closeModal, confirmDialog, copyText, num1 } from '../ui.js';
 import { api } from '../api.js';
+import { shortName, displayShort } from '../shared/names.js';
 import { state, update, setUI, getTheme, setTheme, setLanguage, setToast, logout, isAP, myId, me, flush, nextU, setToken, renameSelf } from '../store.js';
 import { applyTiming, saveAssign, removeAssign, saveDept, saveClass, deleteClass, saveTeacher, saveRegul, deleteRegul, replaceMeta, replaceStartRegul, uid } from '../actions.js';
 import { makeCtx, catchUp, yearSnapshot } from '../calc.js';
@@ -50,7 +51,7 @@ function Profile({ part = 'profile' }) {
   const change = async (e) => { e.preventDefault(); setMsg(null); try { const r = await api('/me/password', pw, state.session.token); setToken(r.token); setMsg({ ok: t('Mot de passe modifié.') }); setPw({ old: '', password: '' }); } catch (x) { setMsg({ err: x.message }); } };
   const inst = window.__epInstall;
   return html`<div class="page"><${Back} title=${TT[part] || TT.profile} />
-    ${part === 'profile' ? html`<div class="card stack"><div class="grid2"><${Field} label=${t('Nom complet')}><${DraftInput} class="input" value=${m ? m.name : ''} onChange=${(e) => e.target.value.trim() && saveTeacher(myId(), { name: e.target.value.trim() })} /><//>
+    ${part === 'profile' ? html`<div class="card stack"><div class="grid2"><${Field} label=${t('Nom complet')}><${DraftInput} class="input" value=${m ? m.name : ''} onChange=${(e) => { const v = e.target.value.trim(); if (v) saveTeacher(myId(), (m || {}).shortSet ? { name: v } : { name: v, short: shortName(v) }); }} /><//><${Field} label=${t('Nom sur les fiches')} hint=${t('Le nom de famille, écrit dans la colonne « Enseignant(s) ».')}><${DraftInput} class="input" value=${displayShort(m)} onChange=${(e) => { const v = e.target.value.trim().toUpperCase().slice(0, 14); if (v) saveTeacher(myId(), { short: v, shortSet: true }); }} /><//>
       <${Field} label=${t('Téléphone WhatsApp')}><${DraftInput} class="input" inputmode="tel" value=${m ? m.phone || '' : ''} onChange=${(e) => saveTeacher(myId(), { phone: e.target.value.trim() })} /><//>
       <${Field} label=${t('Matricule (facultatif)')} hint=${t('Repris sur le récapitulatif à reporter sur la plateforme.')}><${DraftInput} class="input" value=${m ? m.matricule || '' : ''} onChange=${(e) => saveTeacher(myId(), { matricule: e.target.value.trim() })} /><//></div>
       ${isAP() ? html`<${OwnUsername} />` : html`<div class="row"><span class="lab">${t('Identifiant')}</span><b>${state.session.username}</b></div>`}

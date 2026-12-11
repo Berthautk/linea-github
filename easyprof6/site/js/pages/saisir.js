@@ -9,7 +9,7 @@ import { todaySlots, checkEntry, nextNumber } from '../calc.js';
 import { state, myId, setToast, isAP } from '../store.js';
 import { saveEntry, deleteEntry, restoreEntry } from '../actions.js';
 import { openAbsence } from '../widgets.js';
-import { isLessonType } from '../consts.js';
+import { isLessonType, isResOnly } from '../consts.js';
 import { addDays, fmt, endFor } from '../dates.js';
 import { planOf, suggestLesson, doneOf, seqResults, evalWeekOf, titleOf } from '../progress.js';
 
@@ -31,7 +31,7 @@ function ResTable({ res, rows, onChange }) {
 const pc = (a, b) => (b ? num1(a / b * 100) + ' %' : '—');
 
 /** Une activité à l'intérieur du cours. */
-function Activity({ ctx, tid, classId, date, act, set, idx, many, total, onRemove, onNoClass }) {
+function Activity({ ctx, tid, classId, date, act, set, idx, many, total, onRemove, onNoClass, onResOnly }) {
   const lang = getLang(), a = ctx.assign.find(x => x.teacherId === tid && x.classId === classId), cls = ctx.cls(classId);
   const plan = planOf(ctx, a, cls), kind = act.type === 'practical' ? 'p' : act.type === 'further' ? 'f' : 'l';
   const [pick, setPick] = useState(false), d = doneOf(ctx, tid, classId);
@@ -70,6 +70,7 @@ function Activity({ ctx, tid, classId, date, act, set, idx, many, total, onRemov
       <${ResTable} res=${res} rows=${isEval ? ['c', 'p'] : ['c', 'p', 'r']} onChange=${(r) => set({ res: r })} />
       ${isRem && rate != null ? html`<div class=${'ratebox ' + (rate >= 40 ? 'ok' : 'bad')}><div class="rb-top"><span class="rb-ic"><${Icon} n=${rate >= 40 ? 'check' : 'alert'} size="22" /></span><div><b>${t('Taux de réussite : {r}', { r: pc((+res.rf || 0) + (+res.rg || 0), (+res.pf || 0) + (+res.pg || 0)) })}</b><span class="pace ${rate >= 40 ? 'ok' : 'bad'}">${rate >= 40 ? t('≥ 40 % (seuil atteint)') : t('sous le seuil de 40 %')}</span></div></div>
         <div class="rb-fg"><span class="f">♀ ${t('Filles')} : ${pc(+res.rf || 0, +res.pf || 0)} <small>(${+res.rf || 0} / ${+res.pf || 0})</small></span><span class="g">♂ ${t('Garçons')} : ${pc(+res.rg || 0, +res.pg || 0)} <small>(${+res.rg || 0} / ${+res.pg || 0})</small></span></div></div>` : null}
+      ${!many && onResOnly ? html`<button type="button" class="link" onClick=${onResOnly}>${t('Vous n’êtes pas en classe ? Saisir seulement les résultats (aucune heure comptée) ›')}</button>` : null}
       <p class="hint">${isEval ? t('« Élèves de la classe » est rempli avec l’effectif de la classe : vérifiez. Vous avez seulement surveillé une salle ? Laissez le tableau vide : vos heures comptent quand même.') : t('Remédiation = correction de l’évaluation et remise des copies. Les deux premières lignes reprennent le jour de l’évaluation.')}</p>` : null}
 
     ${many ? html`<div class="row" style="gap:6px"><span class="lab">${t('Périodes de cette activité')}</span>${[1, 2, 3, 4].filter(x => x <= total).map(x => html`<button type="button" class=${'btn sm ' + (+act.per === x ? '' : 'soft')} onClick=${() => set({ per: x })}>${x}</button>`)}</div>` : null}
@@ -153,7 +154,7 @@ export function QuickLog({ ctx, tid, init = {}, onDone, inModal }) {
     ${dayKind === 'other' ? html`<p class="hint" style="margin-top:-6px">${fmt(date, lang, { weekday: true })}</p>` : null}
     <${Q} n=${3} sub=${t('(1 période = 1 heure)')}>${t('Combien de périodes ?')}<//>
     <div class="chips num4">${[1, 2, 3, 4].map(x => html`<button type="button" class=${total === x ? 'on' : ''} onClick=${() => setTotal(x)}>${total === x ? html`<${Icon} n="check" size="16" />` : null}${x}</button>`)}</div>
-    ${acts.map((a, i) => html`<${Activity} key=${i} ctx=${ctx} tid=${tid} classId=${classId} date=${date} act=${a} idx=${i} many=${many} total=${total} set=${(p) => setAct(i, p)} onRemove=${() => setActs(acts.filter((_, j) => j !== i))} onNoClass=${() => { if (inModal) closeModal(); openAbsence(ctx, tid, { from: date, to: date, reason: 'unknown' }); }} />`)}
+    ${acts.map((a, i) => html`<${Activity} key=${i} ctx=${ctx} tid=${tid} classId=${classId} date=${date} act=${a} idx=${i} many=${many} total=${total} set=${(p) => setAct(i, p)} onRemove=${() => setActs(acts.filter((_, j) => j !== i))} onNoClass=${() => { if (inModal) closeModal(); openAbsence(ctx, tid, { from: date, to: date, reason: 'unknown' }); }} onResOnly=${editing ? null : () => { if (inModal) closeModal(); openResults(ctx, tid, { classId, seq: a.seq }); }} />`)}
     ${many ? html`<div class=${left === 0 ? 'okbox' : 'warnbox'}>${t('Périodes restantes')} : <b>${left}</b>${left === 0 ? ' ✓' : left > 0 ? ' · ' + t('il reste des périodes à répartir') : ' · ' + t('trop de périodes')}</div>` : null}
     ${editing ? null : html`<button type="button" class="link" onClick=${() => { const first = { ...acts[0], per: Math.max(1, total - 1) }; setActs([first, ...acts.slice(1), { ...newAct(ctx, tid, classId, date, acts.some(a => a.type === 'lesson') ? 'assessment' : 'lesson'), per: 1 }]); }}>＋ ${t('J’ai fait une autre activité dans ce cours')}</button>`}
     <button type="button" class="morebtn" onClick=${() => setMore(!more)}><${Icon} n=${more ? 'down' : 'right'} size="18" /> <b>${t('Plus de détails')}</b> <span class="sub">${t('(facultatif)')}</span></button>
@@ -167,8 +168,53 @@ export function QuickLog({ ctx, tid, init = {}, onDone, inModal }) {
   </div>`;
 }
 
+/** Résultats d'une évaluation, saisis n'importe où (salle des professeurs, maison) : classe, séquence, chiffres. Aucune heure n'est comptée.
+ *  Une seule fiche par classe et par séquence : la ressaisir la corrige au lieu d'en ajouter une. */
+function ResultsForm({ ctx, tid, init = {}, onDone }) {
+  const e0 = init.entry, mine = [...new Set(ctx.assign.filter(a => a.teacherId === tid).map(a => a.classId))].filter(id => ctx.cls(id));
+  const w = evalWeekOf(ctx, ctx.today);
+  const [classId, setClassId] = useState((e0 && e0.classId) || init.classId || mine[0] || '');
+  const [seq, setSeq] = useState(() => +((e0 && e0.seq) || init.seq || (w && w.seq) || lastSeq(ctx, (e0 && e0.classId) || init.classId || mine[0]) || 1));
+  const [res, setRes] = useState(() => (e0 && e0.res) || prefill(ctx, classId, seq, {}));
+  const [err, setErr] = useState('');
+  const pick = (cid, s) => { setClassId(cid); setSeq(s); setRes(prefill(ctx, cid, s, {})); };
+  const old = (cid, s) => (e0 && e0.classId === cid && +e0.seq === +s ? e0 : (ctx.byTeacher[tid] || []).find(e => e.classId === cid && +e.seq === +s && isResOnly(e)));
+  const T = (k) => (+res[k + 'f'] || 0) + (+res[k + 'g'] || 0);
+  const save = () => {
+    setErr('');
+    if (!classId) return setErr(t('Choisissez la classe.'));
+    if (!T('p')) return setErr(t('Indiquez combien d’élèves ont composé.'));
+    if (T('c') && T('p') > T('c')) return setErr(t('Plus d’élèves ont composé qu’il n’y en a dans la classe : vérifiez le tableau.'));
+    if (T('r') > T('p')) return setErr(t('Plus d’élèves ont réussi que d’élèves ont composé : vérifiez le tableau.'));
+    const prev = old(classId, seq), clean = Object.fromEntries(Object.entries(res).filter(([, v]) => v !== '' && v != null));
+    const rec = saveEntry({ id: prev ? prev.id : undefined, teacherId: tid, type: 'correction', classId, date: prev ? prev.date : ctx.today, start: '', end: '', minutes: 0, seq, res: clean,
+      eval: { evaluated: T('p'), passed: T('r') }, note: tid === myId() ? '' : t('Saisi par l’animateur pédagogique') });
+    setToast(t('{c} · résultats de la séquence {s} enregistrés', { c: (ctx.cls(classId) || {}).name || '', s: seq }));
+    onDone && onDone(rec);
+  };
+  const rate = T('p') ? T('r') / T('p') * 100 : null;
+  return html`<div class="quick">
+    <p class="hint" style="margin-top:0">${t('Pour saisir les résultats après la correction des copies, où que vous soyez. Aucune heure n’est comptée.')}</p>
+    <${Q} n=${1}>${t('Quelle classe ?')}<//>
+    <div class="chips">${mine.map(id => html`<button type="button" class=${classId === id ? 'on' : ''} onClick=${() => pick(id, seq)}>${classId === id ? html`<${Icon} n="check" size="16" />` : null}${ctx.cls(id).name}</button>`)}</div>
+    <${Q} n=${2}>${t('Quelle séquence ?')}<//>
+    <div class="chips num6">${[1, 2, 3, 4, 5, 6].map(s => html`<button type="button" class=${+seq === s ? 'on' : ''} onClick=${() => pick(classId, s)}>${+seq === s ? html`<${Icon} n="check" size="16" />` : null}${s}</button>`)}</div>
+    <${Q} n=${3}>${t('Résultats de la classe')}<//>
+    <${ResTable} res=${res} rows=${['c', 'p', 'r']} onChange=${setRes} />
+    ${rate != null ? html`<div class=${'ratebox ' + (rate >= 40 ? 'ok' : 'bad')}><div class="rb-top"><span class="rb-ic"><${Icon} n=${rate >= 40 ? 'check' : 'alert'} size="22" /></span><div><b>${t('Taux de réussite : {r}', { r: pc(T('r'), T('p')) })}</b></div></div></div>` : null}
+    ${old(classId, seq) ? html`<p class="hint">${t('Des résultats existent déjà pour cette classe et cette séquence : ils seront remplacés.')}</p>` : null}
+    ${err ? html`<div class="err" role="alert">${err}</div>` : null}
+    <div class="quick-foot"><button type="button" class="btn block big" onClick=${save}><${Icon} n="check" />${t('Enregistrer les résultats')}</button></div>
+    ${e0 ? html`<button type="button" class="btn ghost block" style="color:var(--coral)" onClick=${() => confirmDialog({ title: t('Supprimer ces résultats ?'), message: t('Vous pourrez annuler juste après.'), confirm: t('Supprimer'), danger: true, onConfirm: () => { const o = deleteEntry(e0.id); closeModal(); setToast(t('Résultats supprimés.'), '', { label: t('Annuler'), run: () => o && restoreEntry(o) }); } })}><${Icon} n="trash" />${t('Supprimer ces résultats')}</button>` : null}
+  </div>`;
+}
+export function openResults(ctx, tid, init = {}) {
+  openModal(() => html`<${Modal} title=${t('Résultats d’une évaluation')} onClose=${closeModal}><${ResultsForm} ctx=${ctx} tid=${tid} init=${init} onDone=${() => closeModal()} /><//>`);
+}
+
 /** Ouvre le formulaire dans une fenêtre (accueil, « Mes cours »). */
 export function openQuickLog(ctx, tid, init) {
+  if (init && isResOnly(init.entry)) return openResults(ctx, tid, init);
   openModal(() => html`<${Modal} title=${init && init.entry ? t('Modifier le cours') : t('Saisir un cours')} onClose=${closeModal}><${QuickLog} ctx=${ctx} tid=${tid} init=${init} inModal onDone=${() => closeModal()} /><//>`);
 }
 
@@ -176,6 +222,7 @@ export function openQuickLog(ctx, tid, init) {
 export function Saisir({ ctx }) {
   const tid = myId(), [k, setK] = useState(0);
   return html`<div class="page"><div class="page-h"><h1>${t('Saisir un cours')}</h1><div class="row">${isAP() ? html`<a class="btn soft sm" href="#/week">${t('Ronde en classe')}</a>` : null}</div></div>
+    ${ctx.classes.length && ctx.assign.some(a => a.teacherId === tid) ? html`<button type="button" class="btn soft block" style="margin-bottom:12px" onClick=${() => openResults(ctx, tid)}><${Icon} n="chart" />${t('Saisir les résultats d’une évaluation (sans compter d’heures)')}</button>` : null}
     ${!ctx.classes.length ? html`<div class="card"><p class="sub">${t('L’animateur pédagogique doit d’abord créer les classes du département.')}</p></div>`
       : html`<div class="card"><${QuickLog} key=${k} ctx=${ctx} tid=${tid} onDone=${() => { setK(k + 1); location.hash = '#/home'; }} /></div>`}
 </div>`;

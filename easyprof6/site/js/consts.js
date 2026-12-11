@@ -33,5 +33,7 @@ export const REASONS = [
 export const reasonOf = (id) => REASONS.find(r => r.id === id) || REASONS[REASONS.length - 1];
 export const typeOf = (id) => TYPES.find(t => t.id === id) || TYPES[0];
 export const isLessonType = (t) => t === 'lesson' || t === 'practical';
+/** Résultats d'évaluation saisis hors de la classe (en salle des professeurs, à la maison) : ni heure, ni cours, seulement les chiffres. */
+export const isResOnly = (e) => !!e && (e.type === 'correction' || e.type === 'assessment') && !(+e.minutes) && !e.start;
 // Seuils d'alerte de l'arrêté conjoint MINEDUB/MINESEC du 14/08/2026 (art. 18 et 21)
 export const THRESHOLDS = { hours: 80, lessons: 70, success: 40 };

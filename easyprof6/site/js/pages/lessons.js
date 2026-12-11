@@ -4,6 +4,8 @@ import { t, getLang } from '../i18n.js';
 import { Empty, Chip, Field, Modal, openModal, closeModal, confirmDialog, num1 } from '../ui.js';
 import { Icon } from '../icons.js';
 import { EntryForm } from './entry.js';
+import { openResults } from './saisir.js';
+import { isResOnly } from '../consts.js';
 import { makeCtx } from '../calc.js';
 import { state, myId, isAP, setToast, getScope, setScope } from '../store.js';
 import { deleteEntry, restoreEntry, saveEntry } from '../actions.js';
@@ -23,6 +25,7 @@ function AbsenceEdit({ e, onDone }) {
 }
 export function openEdit(ctx, e) {
   if (e.type === 'absence') return openModal(() => html`<${AbsenceEdit} e=${e} />`);
+  if (isResOnly(e)) return openResults(makeCtx(state.data), e.teacherId, { entry: e });
   openModal(() => html`<${Modal} title=${t('Modifier la séance')} onClose=${closeModal}><${EntryForm} ctx=${makeCtx(state.data)} tid=${e.teacherId} initial=${e} onSaved=${() => { closeModal(); setToast(t('Séance modifiée.')); }} /><//>`);
 }
 export function askDelete(e) {

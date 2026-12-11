@@ -3,6 +3,7 @@
 import { kv } from './store.mjs';
 import { hashPassword, verifyPassword, signToken, verifyToken, normUser, validUser, validPassword, randomCode, recoveryCode, rand, now } from './auth.mjs';
 import { mergeById, mergeMeta, prune, sameJSON } from '../../../site/js/shared/merge.js';
+import { shortName } from '../../../site/js/shared/names.js';
 
 const MAX = { body: 2_000_000, teachers: 60, classes: 200, assign: 600, regul: 3000, entries: 20000, str: 400 };
 const ENTRY_TYPES = ['lesson', 'practical', 'further', 'orientation', 'revision', 'assessment', 'correction', 'absence'];
@@ -14,12 +15,7 @@ const users = () => kv('users');
 const depts = () => kv('depts');
 const data = () => kv('data');
 
-/** Nom court : le nom de famille (écrit en majuscules : « Mr. KAMDEM Emmanuel » → KAMDEM), sinon le dernier mot. */
-export function shortName(name) {
-  const toks = String(name || '').replace(/[.,]/g, ' ').split(/\s+/).filter(w => w && !/^(mr|mme|mlle|m|dr|prof|pr|mrs|ms)$/i.test(w));
-  const sur = toks.find(w => /^[A-ZÀ-ÝŒ'’-]{3,}$/.test(w));
-  return (sur || toks[toks.length - 1] || '').toUpperCase().slice(0, 14);
-}
+export { shortName };
 const str = (v, n = MAX.str) => (typeof v === 'string' ? v.slice(0, n) : '');
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 /** Date de modification : jamais plus de 5 minutes dans le futur (sinon un client pourrait rendre ses données impossibles à corriger par l'animateur). */
@@ -182,7 +178,7 @@ function mergeTeachersAP(curT, incT) {
     const cur = byId.get(inc.id);
     if (!cur || inc.deleted || (+inc.u || 0) <= (+cur.u || 0)) continue;
     const i = out.findIndex(t => t.id === inc.id);
-    out[i] = { ...cur, name: str(inc.name, 80) || cur.name, short: str(inc.short, 20) || cur.short, phone: str(inc.phone, 30), matricule: str(inc.matricule, 20), slots: cleanSlots(inc.slots), u: cu(inc.u) };
+    out[i] = { ...cur, name: str(inc.name, 80) || cur.name, short: str(inc.short, 20) || cur.short, shortSet: inc.shortSet ? true : cur.shortSet, phone: str(inc.phone, 30), matricule: str(inc.matricule, 20), slots: cleanSlots(inc.slots), u: cu(inc.u) };
   }
   return out;
 }
@@ -200,11 +196,11 @@ function applyMetaPush(cur, push, ctx) {
     if (!merged.assign) merged.assign = [];
     return merged;
   }
-  // enseignant : seulement son propre nom et son téléphone
+  // enseignant : seulement son propre nom (et son nom court sur les fiches) et son téléphone
   const mine = (Array.isArray(push.teachers) ? push.teachers : []).find(t => t && t.id === ctx.teacherId);
   const out = { ...cur, teachers: (cur.teachers || []).map(t => ({ ...t })) };
   const i = out.teachers.findIndex(t => t.id === ctx.teacherId);
-  if (mine && i >= 0 && cu(mine.u) > (+out.teachers[i].u || 0)) out.teachers[i] = { ...out.teachers[i], name: str(mine.name, 80) || out.teachers[i].name, phone: str(mine.phone, 30), matricule: str(mine.matricule, 20), u: now() };
+  if (mine && i >= 0 && cu(mine.u) > (+out.teachers[i].u || 0)) out.teachers[i] = { ...out.teachers[i], name: str(mine.name, 80) || out.teachers[i].name, short: str(mine.short, 20) || out.teachers[i].short, shortSet: mine.shortSet ? true : out.teachers[i].shortSet, phone: str(mine.phone, 30), matricule: str(mine.matricule, 20), u: now() };
   return out;
 }
 

@@ -120,7 +120,7 @@ test('mot de passe : changement, récupération par code', async () => {
 
 test('nom court : le nom de famille en majuscules', () => {
   assert.equal(shortName('Mr. KAMDEM Emmanuel'), 'KAMDEM'); assert.equal(shortName('Mme. ASTHA Noura'), 'ASTHA'); assert.equal(shortName('Mme TSOGO Sylviane'), 'TSOGO');
-  assert.equal(shortName('Jean Dupont'), 'DUPONT'); assert.equal(shortName('M. NEBASIBI Ennese'), 'NEBASIBI'); assert.equal(shortName(''), '');
+  assert.equal(shortName('Jean Dupont'), 'DUPONT'); assert.equal(shortName('Mr. Kamdem Emmanuel'), 'KAMDEM'); assert.equal(shortName('Tabit Blaise'), 'TABIT'); assert.equal(shortName('M. NEBASIBI Ennese'), 'NEBASIBI'); assert.equal(shortName(''), '');
 });
 
 test('équipe : identifiant = nom de famille, changement d’identifiant et mot de passe choisi par l’animateur', async () => {

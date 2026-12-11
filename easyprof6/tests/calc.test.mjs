@@ -58,7 +58,7 @@ test('heures faites = saisies ; leçons distinctes ; révision/évaluation/orien
   const st = mk({ entries: [
     E('1', 'K', '2026-09-14', { n: 1 }), E('2', 'K', '2026-09-15', { n: 1, minutes: 60 }) /* même leçon en 2 séances */, E('3', 'K', '2026-09-21', { n: 2 }),
     E('4', 'K', '2026-09-22', { type: 'practical', n: 1, classId: 'USA' }), E('5', 'K', '2026-09-23', { type: 'revision', n: null }), E('6', 'K', '2026-09-24', { type: 'orientation', n: null, minutes: 30 }),
-    E('7', 'K', '2026-09-25', { type: 'assessment', n: null, eval: { evaluated: 40, passed: 30 } }), E('8', 'K', '2026-11-02', { n: 9 }) /* hors période */, E('9', 'K', '2026-09-26', { digital: true, n: 3, deleted: true }),
+    E('7', 'K', '2026-09-25', { type: 'assessment', n: null, eval: { evaluated: 40, passed: 30 } }), E('7b', 'K', '2026-09-25', { type: 'assessment', n: null, seq: 1, res: { cf: 20, cg: 20, pf: 20, pg: 20 }, eval: { evaluated: 40, passed: 0 }, start: '', end: '', minutes: 0 }) /* jour d'évaluation : pas de réussites, ne doit pas diviser le taux */, E('8', 'K', '2026-11-02', { n: 9 }) /* hors période */, E('9', 'K', '2026-09-26', { digital: true, n: 3, deleted: true }),
   ], regul: [{ id: 'r1', teacherId: 'K', d: '2026-09-07', d2: '2026-10-09', h: -3 }] });
   const c = makeCtx(st, '2026-10-13'); const k = stats(c, 'K', ...P1);
   assert.equal(k.hours, (120 + 60 + 120 + 120 + 120 + 30 + 120) / 60 - 3);
@@ -439,12 +439,15 @@ test('évaluations par séquence : dernière remédiation, cumul du trimestre, f
   assert.equal(R.F3A[1].rf, 18); assert.ok(R.F3A[1].remed);
   const t1 = cumulate([R.F3A[1], R.F3A[2]]); assert.equal(t1.comp, 103); assert.equal(t1.pass, 52); assert.equal(t1.rate, 50.5); assert.equal(cumulate([R.F3A[1]]).rateF, 66.7);
   const row = (ps, pe, tid) => { const F = followUp(c, ps, pe, tid); return F.g1.concat(F.g2).find(r => r.id === 'F3A'); };
-  const T1 = row('2026-09-07', '2026-11-27'); assert.equal(T1.ev, 103, '1er trimestre = séquences 1 + 2 (remédiation de la séquence 2 rendue après la fin du trimestre)'); assert.equal(T1.ok, 52); assert.equal(T1.eff, 58, 'effectif = élèves de la classe saisis');
+  const T1 = row('2026-09-07', '2026-11-27'); assert.equal(T1.ev, 52, '1er trimestre = moyenne des séquences 1 et 2 (53 et 50 → 52), jamais leur somme (103 pour 58 élèves)'); assert.equal(T1.ok, 26); assert.equal(T1.rateOk, 50); assert.ok(T1.ev <= T1.eff, 'jamais plus d’évalués que d’élèves'); assert.equal(T1.eff, 58, 'effectif = élèves de la classe saisis');
   const S1 = row('2026-10-12', '2026-10-16'); assert.equal(S1.ev, 53); assert.equal(S1.ok, 32); assert.equal(S1.rateOk, 60.4, 'une seule séquence : la séquence 1');
   const empty = row('2027-01-04', '2027-01-29'); assert.equal(empty.hasEv, 0, 'pas encore de résultats : cases vides');
   assert.ok(followUp(c, '2026-09-07', '2026-11-27', 'K').n >= 1, 'fiche personnelle d’un enseignant');
   assert.equal(evalWeekOf(c, '2026-11-24').seq, 2, 'semaine harmonisée de la séquence 2 (calendrier par défaut 2026/2027)');
   const S = stats(c, 'K', '2026-10-01', '2026-12-01'); assert.equal(S.lessonsDone, 0); assert.equal(S.assessH, 6, 'évaluation et remédiations : heures comptées, aucune leçon');
+  // résultats saisis hors de la classe (salle des professeurs, maison) : aucune heure, mais ils remplacent les résultats de la séquence
+  const st2 = mk({ entries: [...st.entries, E('d', 'K', '2026-12-01', { classId: 'F3A', type: 'correction', n: null, seq: 2, start: '', end: '', minutes: 0, res: { cf: 30, cg: 28, pf: 28, pg: 28, rf: 15, rg: 15 } })] });
+  const c2 = makeCtx(st2, '2026-12-01'); assert.equal(seqResults(c2).F3A[2].pf, 28, 'les derniers résultats saisis comptent'); assert.equal(stats(c2, 'K', '2026-10-01', '2026-12-01').assessH, 6, 'aucune heure en plus');
 });
 
 test('TP de la fiche : comptés « faits » dès qu’une leçon placée après eux est terminée ; désactivables', () => {

@@ -4,6 +4,7 @@ import { t } from '../i18n.js';
 import { Icon } from '../icons.js';
 import { Field, Chip, Empty, PasswordInput, DraftInput, SaveBar, Modal, openModal, closeModal, confirmDialog, copyText, num1 } from '../ui.js';
 import { api } from '../api.js';
+import { shortName, displayShort } from '../shared/names.js';
 import { state, myId, setToast, setUI, refreshSession } from '../store.js';
 import { replaceMeta, saveTeacher, saveAssign, removeAssign, saveDept, saveClass, uid } from '../actions.js';
 import { makeCtx } from '../calc.js';
@@ -158,7 +159,7 @@ export function TeacherDetail({ id }) {
   const remove = () => confirmDialog({ title: t('Retirer {n} ?', { n: tc.name }), message: t('Son compte sera désactivé. Ses saisies restent dans les statistiques du département.'), confirm: t('Retirer'), danger: true,
     onConfirm: async () => { try { const r = await api('/team/remove', { teacherId: id }, state.session.token); replaceMeta(r.meta); location.hash = '#/settings/team'; syncNow(); } catch (x) { setToast(x.message, 'bad'); } } });
   return html`<div class="page"><div class="page-h"><div class="row"><a class="icon-btn" href="#/settings/team" aria-label=${t('Retour')}><${Icon} n="left" /></a><h1>${tc.name}</h1></div></div>
-    <div class="card stack"><div class="grid2"><${Field} label=${t('Nom complet')}><${DraftInput} class="input" value=${tc.name} onChange=${(e) => e.target.value.trim() && saveTeacher(id, { name: e.target.value.trim() })} /><//>
+    <div class="card stack"><div class="grid2"><${Field} label=${t('Nom complet')}><${DraftInput} class="input" value=${tc.name} onChange=${(e) => { const v = e.target.value.trim(); if (v) saveTeacher(id, (tc || {}).shortSet ? { name: v } : { name: v, short: shortName(v) }); }} /><//><${Field} label=${t('Nom sur les fiches')} hint=${t('Le nom de famille, écrit dans la colonne « Enseignant(s) ».')}><${DraftInput} class="input" value=${displayShort(tc)} onChange=${(e) => { const v = e.target.value.trim().toUpperCase().slice(0, 14); if (v) saveTeacher(id, { short: v, shortSet: true }); }} /><//>
       <${Field} label=${t('Téléphone WhatsApp')}><${DraftInput} class="input" inputmode="tel" value=${tc.phone || ''} onChange=${(e) => saveTeacher(id, { phone: e.target.value.trim() })} /><//></div>
       ${tc.id !== myId() ? html`<${Username} tc=${tc} />` : html`<div class="row"><span class="lab">${t('Identifiant')}</span><b>${tc.username}</b></div>`}
       ${tc.id !== myId() ? html`<div class="row"><button class="btn soft" onClick=${reset}><${Icon} n="lock" />${t('Définir le mot de passe')}</button><button class="btn danger" onClick=${remove}><${Icon} n="trash" />${t('Retirer du département')}</button></div>` : html`<p class="hint">${t('C’est votre compte : changez votre mot de passe dans Plus › Mot de passe.')}</p>`}</div>

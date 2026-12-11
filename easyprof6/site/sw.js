@@ -1,5 +1,5 @@
 // Fichier généré par tools/gen-sw.mjs : ne pas modifier à la main.
-const VERSION = '096d6d300d';
+const VERSION = '14564ef565';
 const CACHE = 'ep6-' + VERSION;
 const ASSETS = [
  "/",
@@ -53,6 +53,7 @@ const ASSETS = [
  "/js/reminder.js",
  "/js/reminders.js",
  "/js/shared/merge.js",
+ "/js/shared/names.js",
  "/js/store.js",
  "/js/syllabus.js",
  "/js/sync.js",

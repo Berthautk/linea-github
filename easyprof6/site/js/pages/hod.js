@@ -233,8 +233,8 @@ function tables(ctx) {
   return { ens, edt, cla, lec, eff, res };
 }
 
-export function Admin() {
-  const ctx = makeCtx(state.data), tab = ['ens', 'edt', 'cla', 'lec', 'eff', 'res'].includes(state.ui.atab) ? state.ui.atab : 'ens';
+export function Admin({ tab: t0 } = {}) {
+  const ctx = makeCtx(state.data), tab = ['ens', 'edt', 'cla', 'lec', 'eff', 'res'].includes(t0) ? t0 : 'ens';
   const [q, setQ] = useState('');
   const all = tables(ctx), T = all[tab];
   const tabs = [['ens', t('Enseignants')], ['edt', t('Emplois du temps')], ['cla', t('Classes')], ['lec', t('Programmes')], ['eff', t('Effectifs')], ['res', t('Résultats')]];
@@ -243,7 +243,7 @@ export function Admin() {
   const rows = T.rows.map(r => ({ r, c: card(r) })).filter(({ c }) => !q || (c.title + ' ' + c.sub).toLowerCase().includes(q.trim().toLowerCase()));
   const add = T.add ? html`<button class="st-addbtn" onClick=${T.add[1]}><${Icon} n="plus" size="18" />${t('Ajouter')}</button>` : T.link ? html`<a class="st-addbtn" href=${T.link[1]}><${Icon} n="plus" size="18" />${t('Ajouter')}</a>` : null;
   return html`<div class="page tpage adm">
-    <div class="adm-tabs" role="tablist">${tabs.map(([id, label]) => html`<button role="tab" aria-selected=${tab === id} class=${tab === id ? 'on' : ''} onClick=${() => { setQ(''); setUI({ atab: id }); }}>${label}</button>`)}</div>
+    <div class="adm-tabs" role="tablist">${tabs.map(([id, label]) => html`<button role="tab" aria-selected=${tab === id} class=${tab === id ? 'on' : ''} onClick=${() => { setQ(''); location.hash = '#/admin/' + id; }}>${label}</button>`)}</div>
     <div class="st-ah"><h2>${tabs.find(x => x[0] === tab)[1]}</h2>${add}</div>
     <label class="st-search"><${Icon} n="search" size="20" /><input class="input" type="search" placeholder=${t('Rechercher un collègue ou une classe...')} value=${q} onInput=${(e) => setQ(e.target.value)} /></label>
     ${rows.length ? html`<div class="st-today">${rows.map(({ r, c }) => html`<article class="st-arow"><div class="grow"><b>${c.title}</b><span>${c.sub}</span></div>

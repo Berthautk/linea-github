@@ -96,6 +96,6 @@ export function setServerTime(serverNow) { skew = serverNow - Date.now(); state.
 export const isAP = () => !!state.session && state.session.role === 'ap';
 /** L'animateur est aussi enseignant : il peut afficher Rekort « comme un enseignant » (ses cours, ses classes, ses fiches). Les droits ne changent pas. */
 export const apView = () => isAP() && !state.ui.tview;
-export function setTeacherView(on) { setUI({ tview: !!on, scope: on ? 'me' : 'dept' }); location.hash = '#/home'; setToast(on ? t('Vue enseignant : vos cours, vos classes, vos fiches.') : t('Vue animateur : tout le département.')); }
+export function setTeacherView(on) { setUI({ tview: !!on, scope: on ? 'me' : 'dept' }); location.hash = '#/home'; setToast(on ? t('Espace enseignant : vos cours, vos classes, vos fiches.') : t('Espace AP : tout le département.')); }
 export const myId = () => state.session && state.session.teacherId;
 export const me = () => state.data.teachers.find(t => t.id === myId());

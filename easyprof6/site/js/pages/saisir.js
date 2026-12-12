@@ -224,6 +224,13 @@ export function openQuickLog(ctx, tid, init) {
   openModal(() => html`<${Modal} title=${init && init.entry ? t('Modifier le cours') : t('Saisir un cours')} onClose=${closeModal}><${QuickLog} ctx=${ctx} tid=${tid} init=${init} inModal onDone=${() => closeModal()} /><//>`);
 }
 
+/** Page « Résultats » (barre du bas : Saisie › Résultats) : le même formulaire que la fenêtre, en pleine page. */
+export function ResultsPage({ ctx }) {
+  const tid = myId(), [k, setK] = useState(0);
+  return html`<div class="page">${!ctx.classes.length ? html`<div class="card"><p class="sub">${t('L’animateur pédagogique doit d’abord créer les classes du département.')}</p></div>`
+    : html`<div class="card"><${ResultsForm} key=${k} ctx=${ctx} tid=${tid} onDone=${() => setK(k + 1)} /></div>`}</div>`;
+}
+
 /** Page « Saisir ». */
 export function Saisir({ ctx }) {
   const tid = myId(), [k, setK] = useState(0);

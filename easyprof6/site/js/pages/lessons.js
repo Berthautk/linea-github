@@ -33,9 +33,10 @@ export function askDelete(e) {
     onConfirm: () => { const old = deleteEntry(e.id); setToast(t('Séance supprimée.'), '', { label: t('Annuler'), run: () => restoreEntry(old) }); } });
 }
 
-export function Lessons() {
+export function Lessons({ view: v0 } = {}) {
   const ctx = makeCtx(state.data), lang = getLang(), ap = isAP(), scope = getScope(), tid = currentTid();
-  const [F, setF] = useState({ cls: '', type: '', who: '', from: '', to: '', limit: 60 }), [view, setView] = useState('done');
+  const [F, setF] = useState({ cls: '', type: '', who: '', from: '', to: '', limit: 60 });
+  const view = v0 === 'gaps' ? 'gaps' : 'done', setView = (v) => { location.hash = v === 'gaps' ? '#/lessons/gaps' : '#/lessons'; };
   let rows = ctx.entries.filter(e => (tid ? e.teacherId === tid : !F.who || e.teacherId === F.who));
   rows = rows.filter(e => (!F.cls || e.classId === F.cls) && (!F.type || e.type === F.type) && (!F.from || e.date >= F.from) && (!F.to || e.date <= F.to))
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.u || 0) - (a.u || 0)));

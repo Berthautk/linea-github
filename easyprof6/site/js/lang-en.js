@@ -1506,4 +1506,7 @@ export const EN = {
   "Touchez le crayon d’une ligne pour la modifier. Chaque changement part chez toute l’équipe à la synchronisation.": "Tap the pencil on a row to edit it. Each change reaches the whole team when it syncs.",
   "Modifier cette ligne": "Edit this row",
   "Rien pour l’instant dans ce tableau.": "Nothing in this table yet.",
+  "absence, jour férié…": "absence, public holiday…",
+  "Résultats seuls": "Results only",
+  "aucune heure comptée": "no hours counted",
 };

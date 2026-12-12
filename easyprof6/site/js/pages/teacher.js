@@ -12,6 +12,7 @@ import { addDays, mondayOf, fmt, endFor } from '../dates.js';
 import { whereAmI, evalWeekOf, suggestLesson, termWeek } from '../progress.js';
 import { Onboarding, onboardDone } from './onboard.js';
 import { openQuickLog } from './saisir.js';
+import { record, askDone } from './week.js';
 
 const firstName = (n) => String(n || '').replace(/^(Mr?\.?|Mme|Mlle|Mrs|Miss)\s+/i, '').trim().split(/\s+/).pop();
 const cname = (ctx, id) => (ctx.cls(id) || {}).name || id;
@@ -41,29 +42,45 @@ function markWeekAsEval(ctx, tid, w) {
 }
 
 const hm = (x) => String(x || '').replace(/^0?(\d{1,2}):(\d\d)$/, (_, h, m) => (getLang() === 'en' ? h + ':' + m : h + 'h' + m));
-/** « Mes cours d'aujourd'hui » : un cours par ligne, avec la leçon proposée par la fiche et le bouton pour le saisir. */
+/** « Cours du jour » (maquette 13.5) : une carte par cours, avec la leçon proposée, « Modifier les détails » et « C'est fait ». */
 export function TodayCourses({ live, tid, compact }) {
-  const td = todaySlots(live, tid, live.today), w = evalWeekOf(live, live.today);
+  const td = todaySlots(live, tid, live.today), w = evalWeekOf(live, live.today), lang = getLang();
   if (!td.teaching || !td.rows.length) return null;
-  if (td.reason) return html`<div class="tcard today"><div class="tc-title"><${Icon} n="calendar" size="20" /><h2>${t('Mes cours d’aujourd’hui')}</h2></div>
-    <div class="dayoff"><span class="grow">${reasonOf(td.reason).icon} ${t('Pas de cours aujourd’hui')} · ${t(reasonOf(td.reason).fr)}</span><button class="btn ghost sm" onClick=${() => openDayOff(live, tid, live.today)}>${t('Modifier')}</button></div></div>`;
-  return html`<div class="tcard today"><div class="tc-title"><${Icon} n="calendar" size="20" /><h2>${t('Mes cours d’aujourd’hui')}</h2><span class="sub">${td.rows.length > 1 ? t('{n} cours', { n: td.rows.length }) : t('1 cours')}</span></div>
-    ${td.rows.map(r => { const es = td.entries.filter(e => e.classId === r.c), sg = suggestLesson(live, tid, r.c), per = Math.max(1, Math.round(r.h));
-      return html`<div class="crs"><span class="crs-ic"><${Icon} n="book" /></span><div class="grow"><b>${cname(live, r.c)}</b>
-        <span class="sub"><${Icon} n="clock" size="14" /> ${r.st ? hm(r.st) + ' – ' + hm(r.en) + ' · ' : ''}${per > 1 ? t('{n} périodes', { n: per }) : t('1 période')}</span>
-        ${r.done ? es.map(e => html`<span class="crs-l">${entryText(live, e)}</span>`) : r.absent ? html`<span class="crs-l bad">${t('Absent')} · ${t(reasonOf(r.absent).fr).toLowerCase()}</span>`
-          : w ? html`<span class="crs-l">${t('Semaine de la séquence {s}', { s: w.seq })}</span>` : !compact && sg && sg.t ? html`<span class="crs-l">${t('Leçon {n}', { n: sg.n })} : ${sg.t}</span>` : null}</div>
-        ${r.done ? html`<button class="pace ok big" onClick=${() => openQuickLog(live, tid, { entry: es[0] })} title=${t('Modifier')}>${t('Saisi')} ✓</button>`
-          : r.absent ? null : html`<button class="btn accent sm" onClick=${() => openQuickLog(live, tid, { classId: r.c, date: live.today })}>${t('Saisir ce cours')}<${Icon} n="right" size="16" /></button>`}</div>`; })}</div>`;
+  const head = html`<div class="st-sh"><h2>${t('Cours du jour')}</h2><span class="tab">${fmt(live.today, lang, { noYear: true })}</span></div>`;
+  if (td.reason) return html`<section class="st-today">${head}<div class="st-course done"><div class="st-ch"><div><h3>${reasonOf(td.reason).icon} ${t('Pas de cours aujourd’hui')}</h3><p>${t(reasonOf(td.reason).fr)}</p></div></div>
+    <div class="st-cf"><span></span><button class="st-link" onClick=${() => openDayOff(live, tid, live.today)}>${t('Modifier')}</button></div></div></section>`;
+  const now = new Date(), nowM = now.getHours() * 60 + now.getMinutes(), toM = (x) => { const m = /^(\d{1,2}):(\d\d)$/.exec(String(x || '')); return m ? +m[1] * 60 + +m[2] : null; };
+  const order = (r) => (r.done || r.absent ? 1 : 0);
+  const rows = td.rows.map((r, i) => ({ r, i })).sort((a, b) => order(a.r) - order(b.r) || a.i - b.i).map(x => x.r);
+  let first = true;
+  return html`<section class="st-today">${head}
+    ${rows.map(r => { const es = td.entries.filter(e => e.classId === r.c), sg = suggestLesson(live, tid, r.c), per = Math.max(1, Math.round(r.h));
+      const when = (r.st ? hm(r.st) + ' → ' + hm(r.en) + ' · ' : '') + (per > 1 ? t('{n} périodes', { n: per }) : t('1 période'));
+      if (r.done) return html`<article class="st-course done"><div class="st-ch"><div><h3>${cname(live, r.c)}</h3><p class="num">${when}</p></div><span class="st-pill ok"><${Icon} n="check" size="14" />${t('Enregistré')}</span></div>
+        ${es.map(e => html`<p class="st-cl">${entryText(live, e)}</p>`)}<div class="st-cf"><span></span><button class="st-link" onClick=${() => openQuickLog(live, tid, { entry: es[0] })}>${t('Modifier')}</button></div></article>`;
+      if (r.absent) return html`<article class="st-course done"><div class="st-ch"><div><h3>${cname(live, r.c)}</h3><p class="num">${when}</p></div><span class="st-pill">${t('Absent')}</span></div><p class="st-cl">${t(reasonOf(r.absent).fr)}</p></article>`;
+      const later = r.st && toM(r.st) != null && toM(r.st) > nowM, cur = first && !later; if (cur) first = false;
+      const pill = later ? (toM(r.st) >= 12 * 60 && nowM < 12 * 60 ? t('Cet après-midi') : t('À venir')) : t('À valider');
+      const what = w ? t('Semaine de la séquence {s}', { s: w.seq }) : sg && sg.t ? t('Leçon {n}', { n: sg.n }) + ' : ' + sg.t : sg ? t('Leçon {n}', { n: sg.n }) : '';
+      const ok = () => (w || !sg) ? askDone(live, tid, live.today, r) : (record(live, tid, live.today, r, { type: 'lesson', n: sg.n }), setToast(t('Enregistré ✓')));
+      return html`<article class=${'st-course' + (cur ? ' cur' : '')}><div class="st-ch"><div><h3>${cname(live, r.c)}</h3><p class="num">${when}</p></div><span class=${'st-pill ' + (later ? '' : 'pri')}>${pill}</span></div>
+        ${what && !compact ? html`<p class="st-cl">${what}</p>` : null}
+        <div class="st-cf"><button class="st-link" onClick=${() => openQuickLog(live, tid, { classId: r.c, date: live.today })}>${t('Modifier les détails')}</button>
+          <button class="btn st-done" onClick=${ok}><${Icon} n="check" size="18" />${t('C’est fait')}</button></div></article>`; })}</section>`;
 }
 
-/** « Où j'en suis » : une ligne par classe, avec la pastille de rythme ; on touche pour ouvrir la classe. */
+/** « Avancement par classe » : une carte par classe, leçons faites sur le total, barre, et le retard s'il y en a ; on touche pour ouvrir la classe. */
 export function WhereRows({ live, tid }) {
   const mine = [...new Set(live.assign.filter(a => a.teacherId === tid).map(a => a.classId))].filter(id => live.cls(id));
   const rows = mine.map(cid => ({ cid, w: whereAmI(live, tid, cid) })).filter(x => x.w);
   if (!rows.length) return null;
-  return html`<div class="tc-title out"><${Icon} n="chart" size="20" /><h2>${t('Où j’en suis')}</h2></div><div class="tcard rows">
-    ${rows.map(({ cid, w }) => html`<a class="wrow" href=${'#/classes/' + cid + '/' + tid}><div class="grow"><b>${cname(live, cid)}</b><span class="sub">${t('{d} leçons faites · {e} attendues à ce jour', { d: w.done, e: w.due })}</span></div><${Pace} w=${w} /><${Icon} n="right" size="18" /></a>`)}</div>`;
+  return html`<section class="st-today"><div class="st-sh"><h2>${t('Avancement par classe')}</h2></div>
+    ${rows.map(({ cid, w }) => { const p = w.total ? Math.round(w.done / w.total * 100) : 0, late = w.status === 'late';
+      return html`<a class=${'st-prog' + (late ? ' late' : '')} href=${'#/classes/' + cid + '/' + tid}><div class="st-ph"><h3>${cname(live, cid)}</h3>
+        ${late ? html`<span class="st-pill warn"><${Icon} n="clock" size="14" />${w.gap > 1 ? t('{n} leçons de retard', { n: w.gap }) : t('1 leçon de retard')}</span>`
+          : w.status === 'ahead' ? html`<span class="num st-pv">${t('{d} / {n} leçons ({p} %)', { d: w.done, n: w.total, p })} · ${w.gap > 1 ? t('{n} leçons d’avance', { n: w.gap }) : t('1 leçon d’avance')}</span>`
+          : html`<span class="num st-pv">${t('{d} / {n} leçons ({p} %)', { d: w.done, n: w.total, p })}</span>`}</div>
+        <div class="st-bar"><i style=${{ width: p + '%' }}></i></div>${late ? html`<p class="num st-ps">${t('{d} / {n} leçons faites ({p} %)', { d: w.done, n: w.total, p })}</p>` : null}</a>`; })}</section>`;
 }
 
 /** Accueil de l'enseignant. */
@@ -75,7 +92,7 @@ export function TeacherHome({ ctx, live, extras }) {
   const missing = hasTT ? gapReport(live, tid).missing.filter(x => x.iso >= addDays(live.today, -13) && x.iso < live.today) : [];
   return html`<div class="page tpage">
     ${!onboardDone() && !isAP() ? html`<${Onboarding} />` : null}
-    <div class="hello"><h1>${t('Bonjour')}${m ? ', ' + firstName(m.name) : ''}</h1><p class="sub cap"><${Icon} n="calendar" size="16" /> ${fmt(live.today, lang, { weekday: true, noYear: true })}${tw ? ' · ' + t('Trimestre {k}, semaine {w}', { k: tw.term, w: tw.week }) : ''}</p></div>
+    <div class="hello st-hello"><h1>${t('Bonjour')}${m ? ', ' + m.name : ''}</h1><p class="sub">${[state.data.dept.discipline, td.rows.length && !td.reason ? (td.rows.length > 1 ? t('{n} séances prévues aujourd’hui', { n: td.rows.length }) : t('1 séance prévue aujourd’hui')) : '', tw ? t('Trimestre {k}, semaine {w}', { k: tw.term, w: tw.week }) : ''].filter(Boolean).join(' · ')}</p></div>
     ${w ? html`<div class="tcard evalw"><div class="row" style="flex-wrap:nowrap;gap:12px;align-items:flex-start"><span class="ev-ic"><${Icon} n="calendar" size="26" /></span><div><b>${t('Semaine de la séquence {s}', { s: w.seq })}</b><p>${t('Du {a} au {b} : vos heures comptent, mais pas l’avancement du programme.', { a: fmt(w.f, lang, { noYear: true }), b: fmt(w.t || w.f, lang, { noYear: true }) })}</p></div></div>
       <button class="btn accent block big" onClick=${() => markWeekAsEval(live, tid, w)}>${t('Mettre tous mes cours de la semaine en « Évaluation »')}</button><p class="hint">${t('Un seul geste pour la semaine (jusqu’à aujourd’hui). Vous pouvez corriger un cours à part dans « Ma semaine ».')}</p></div>` : null}
     ${td.rows.length && !left ? html`<div class="okbox big"><span class="ok-ic">✓</span><div><b>${t('Tous les cours du jour sont saisis !')}</b><p>${t('Merci. Vous avez enregistré tous vos cours d’aujourd’hui.')}</p></div></div>` : null}
@@ -115,7 +132,7 @@ export function MyCourses({ ctx }) {
       ${miss ? html`<button class="btn ghost sm noclass" onClick=${() => openAbsence(ctx, tid, { from: iso, to: iso, reason: 'unknown' })}><${Icon} n="calendar" size="16" />${t('Je n’ai pas fait cours ce jour-là')}</button>` : null}
       ${extra.map(e => html`<div class="crow"><div class="ck ok">${icon(e)}</div><div class="grow"><b>${cname(ctx, e.classId)}</b><span>${entryText(ctx, e)}</span></div><button class="btn ghost sm" onClick=${() => openQuickLog(ctx, tid, { entry: e })}>${t('Modifier')}</button></div>`)}</div>`;
   });
-  return html`<div class="page tpage"><div class="page-h"><h1>${t('Ma semaine')}</h1></div>
+  return html`<div class="page tpage">
     <div class="weeknav"><button class="icon-btn" onClick=${() => setMon(addDays(mon, -7))} aria-label=${t('Semaine précédente')}><${Icon} n="left" /></button><b>${t('Semaine du {a} au {b}', { a: fmt(mon, lang, { noYear: true }), b: fmt(addDays(mon, 5), lang, { noYear: true }) })}</b><button class="icon-btn" onClick=${() => setMon(addDays(mon, 7))} aria-label=${t('Semaine suivante')}><${Icon} n="right" /></button></div>
     ${due ? html`<div class=${done === due ? 'okbox' : 'warnbox'}>${t('Cette semaine : {d} cours saisis sur {n}', { d: done, n: due })}${done < due ? ' · ' + t('{k} à compléter', { k: due - done }) : ' ✓'}</div>` : null}
     ${blocks.some(Boolean) ? blocks : html`<p class="sub">${t('Aucun cours prévu cette semaine dans votre emploi du temps.')}</p>`}

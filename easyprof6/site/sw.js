@@ -1,12 +1,14 @@
 // Fichier généré par tools/gen-sw.mjs : ne pas modifier à la main.
-const VERSION = '3917e700d3';
+const VERSION = '635b8aafb3';
 const CACHE = 'ep6-' + VERSION;
 const ASSETS = [
  "/",
  "/css/app.css",
- "/fonts/fraunces-latin-wght-italic.woff2",
- "/fonts/fraunces-latin-wght-normal.woff2",
- "/fonts/inter-latin-wght-normal.woff2",
+ "/fonts/playfair-latin-wght-normal.woff2",
+ "/fonts/poppins-latin-400.woff2",
+ "/fonts/poppins-latin-500.woff2",
+ "/fonts/poppins-latin-600.woff2",
+ "/fonts/poppins-latin-700.woff2",
  "/icons/armoiries.png",
  "/icons/icon-192.png",
  "/icons/icon-512.png",

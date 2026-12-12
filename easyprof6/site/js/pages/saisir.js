@@ -20,13 +20,13 @@ const RESOURCES = ['Carte projetée', 'Vidéo', 'Diaporama', 'Tableau interactif
 const Q = ({ n, children, sub }) => html`<div class="q"><i>${n}</i><span>${children}${sub ? html`<small>${sub}</small>` : null}</span></div>`;
 
 /** Tableau filles / garçons / total pour une évaluation (2 lignes) ou une remédiation (3 lignes). */
-function ResTable({ res, rows, onChange }) {
-  const lab = { c: t('Élèves de la classe'), p: t('Ont composé'), r: t('Ont réussi (≥ 10/20)') };
+function ResTable({ res, rows, onChange, cap }) {
+  const lab = { c: cap ? t('Effectif') : t('Élèves de la classe'), p: t('Ont composé'), r: t('Ont réussi (≥ 10/20)') };
   const setv = (k, v) => onChange({ ...res, [k]: v === '' ? '' : Math.max(0, +v) });
   const cell = (k) => html`<td><div class="stepper"><button type="button" aria-label=${t('Moins')} onClick=${() => setv(k, Math.max(0, (+res[k] || 0) - 1))}><${Icon} n="minus" size="16" /></button>
     <input class="input num" type="number" min="0" inputmode="numeric" value=${res[k] == null ? '' : res[k]} onInput=${(e) => setv(k, e.target.value)} /><button type="button" aria-label=${t('Plus')} onClick=${() => setv(k, (+res[k] || 0) + 1)}><${Icon} n="plus" size="16" /></button></div></td>`;
-  return html`<table class="restab"><thead><tr><th>${t('Élèves')}</th><th class="fcol">♀ ${t('Filles')}</th><th class="gcol">♂ ${t('Garçons')}</th></tr></thead><tbody>
-    ${rows.map(r => html`<tr><th>${lab[r]}<small>${t('Total')} : ${(+res[r + 'f'] || 0) + (+res[r + 'g'] || 0)}</small></th>${cell(r + 'f')}${cell(r + 'g')}</tr>`)}</tbody></table>`;
+  return html`<div class="st-res">${cap ? html`<div class="st-res-cap"><span>${cap}</span><span>${t('Taper un chiffre ou − / +')}</span></div>` : null}<table class="restab"><thead><tr><th>${t('Indicateur')}</th><th class="fcol">${t('Filles')}</th><th class="gcol">${t('Garçons')}</th></tr></thead><tbody>
+    ${rows.map(r => html`<tr><th>${lab[r]}<small>${t('Total')} : ${(+res[r + 'f'] || 0) + (+res[r + 'g'] || 0)}</small></th>${cell(r + 'f')}${cell(r + 'g')}</tr>`)}</tbody></table></div>`;
 }
 const pc = (a, b) => (b ? num1(a / b * 100) + ' %' : '—');
 
@@ -44,7 +44,9 @@ function Activity({ ctx, tid, classId, date, act, set, idx, many, total, onRemov
   return html`<div class=${'act-card' + (many ? ' many' : '')}>
     ${many ? html`<div class="row" style="flex-wrap:nowrap"><b class="grow">${t('Activité {n}', { n: idx + 1 })}</b>${idx > 0 ? html`<button type="button" class="icon-btn" onClick=${onRemove} aria-label=${t('Retirer')}><${Icon} n="trash" /></button>` : null}</div>` : null}
     <${Q} n=${4}>${t('Qu’avez-vous fait ?')}<//>
-    <div class="tiles3">${ACTS.map(([id, ic, fr]) => { const on = act.type === id; return html`<button type="button" class=${on ? 'on' : ''} aria-pressed=${on} onClick=${() => set({ type: id })}>${on ? html`<span class="tk"><${Icon} n="check" size="14" /></span>` : null}<${Icon} n=${ic} size="26" /><span>${t(fr)}</span></button>`; })}
+    <div class="tiles3">${ACTS.map(([id, ic, fr]) => { const on = act.type === id; return html`<button type="button" class=${on ? 'on' : ''} aria-pressed=${on} onClick=${() => set({ type: id })}>${on ? html`<span class="tk"><${Icon} n="check" size="14" /></span>` : null}<${Icon} n=${ic} size="26" /><span>${t(fr)}</span></button>`; })}</div>
+    <span class="st-cas">${many ? t('Cas particulier') : t('Cas particuliers (0 h comptée pour absence ou résultats seuls)')}</span>
+    <div class="tiles3 cas">
       <button type="button" class=${act.type === WIDE[0] ? 'on' : ''} aria-pressed=${act.type === WIDE[0]} onClick=${() => set({ type: WIDE[0] })}>${act.type === WIDE[0] ? html`<span class="tk"><${Icon} n="check" size="14" /></span>` : null}<${Icon} n=${WIDE[1]} size="26" /><span>${t(WIDE[2])}</span></button>
       ${!many && onNoClass ? html`<button type="button" class="other" onClick=${onNoClass}><${Icon} n="x" size="26" /><span>${t('Pas de cours')}<small>${t('absence, jour férié…')}</small></span></button>` : null}
       ${!many && onResOnly ? html`<button type="button" class="other" onClick=${onResOnly}><${Icon} n="chart" size="26" /><span>${t('Résultats seuls')}<small>${t('aucune heure comptée')}</small></span></button>` : null}</div>
@@ -110,7 +112,7 @@ export function QuickLog({ ctx, tid, init = {}, onDone, inModal }) {
   const [date, setDate] = useState(init.date || (init.entry && init.entry.date) || ctx.today);
   const [total, setTotal] = useState(() => { if (init.entry) return Math.max(1, Math.round((+init.entry.minutes || 60) / 60)); const r = slotFor(classId, date); return r ? Math.max(1, Math.min(4, Math.round(r.h))) : 2; });
   const [acts, setActs] = useState(() => (init.entry ? [fromEntry(init.entry)] : [newAct(ctx, tid, classId, date, init.type)]));
-  const [more, setMore] = useState(false), [err, setErr] = useState('');
+  const [more, setMore] = useState(false), [err, setErr] = useState(''), [open3, setOpen3] = useState(false);
   const many = acts.length > 1, used = acts.reduce((s, a) => s + (+a.per || 0), 0), left = total - used;
   const setAct = (i, patch) => setActs(list => list.map((a, j) => (j !== i ? a : patch.type && patch.type !== a.type ? withType(ctx, tid, classId, { ...a, ...patch }, patch.type, evalWeekOf(ctx, date)) : { ...a, ...patch })));
   const changeClass = (cid) => { setClassId(cid); const r = slotFor(cid, date); if (r && !editing) setTotal(Math.max(1, Math.min(4, Math.round(r.h)))); setActs(list => list.map(a => withType(ctx, tid, cid, a, a.type, evalWeekOf(ctx, date)))); };
@@ -144,7 +146,11 @@ export function QuickLog({ ctx, tid, init = {}, onDone, inModal }) {
     onDone && onDone(saved);
   };
 
+  const det = !editing && slotFor(classId, date);
+  const detTxt = classId ? [(ctx.cls(classId) || {}).name, dayKind === 'today' ? t('Aujourd’hui') : dayKind === 'yest' ? t('Hier') : fmt(date, lang, { noYear: true }), total > 1 ? t('{n} périodes', { n: total }) : t('1 période')].join(' · ') : '';
   return html`<div class="quick">
+    <section class=${'st-det' + (det && !open3 ? ' shut' : '')}>${det ? html`<div class="st-det-h"><div><span>${t('Séance détectée (emploi du temps)')}</span><b class="num">${detTxt}</b></div><button type="button" class="st-addbtn" onClick=${() => setOpen3(!open3)}>${open3 ? t('Fermer') : t('Modifier')}</button></div>` : null}
+    ${det && !open3 ? null : html`<div class="st-det-q">
     <${Q} n=${1}>${t('Quelle classe ?')}<//>
     <div class="chips">${mine.map(id => html`<button type="button" class=${classId === id ? 'on' : ''} onClick=${() => changeClass(id)}>${classId === id ? html`<${Icon} n="check" size="16" />` : null}${ctx.cls(id).name}</button>`)}
       ${other.length ? html`<select class="input" style="width:auto;min-height:48px" value=${mine.includes(classId) ? '' : classId} onChange=${(e) => e.target.value && changeClass(e.target.value)}><option value="">${mine.length ? t('Autre classe…') : t('Choisir la classe…')}</option>${other.map(c => html`<option value=${c.id}>${c.name}</option>`)}</select>` : null}</div>
@@ -153,7 +159,7 @@ export function QuickLog({ ctx, tid, init = {}, onDone, inModal }) {
       <label class=${'datechip' + (dayKind === 'other' ? ' on' : '')}><${Icon} n="calendar" size="18" /> <input type="date" value=${date} max=${ctx.today} onInput=${(e) => e.target.value && changeDate(e.target.value)} aria-label=${t('Autre date')} /></label></div>
     ${dayKind === 'other' ? html`<p class="hint" style="margin-top:-6px">${fmt(date, lang, { weekday: true })}</p>` : null}
     <${Q} n=${3} sub=${t('(1 période = 1 heure)')}>${t('Combien de périodes ?')}<//>
-    <div class="chips num4">${[1, 2, 3, 4].map(x => html`<button type="button" class=${total === x ? 'on' : ''} onClick=${() => setTotal(x)}>${total === x ? html`<${Icon} n="check" size="16" />` : null}${x}</button>`)}</div>
+    <div class="chips num4">${[1, 2, 3, 4].map(x => html`<button type="button" class=${total === x ? 'on' : ''} onClick=${() => setTotal(x)}>${total === x ? html`<${Icon} n="check" size="16" />` : null}${x}</button>`)}</div></div>`}</section>
     ${acts.map((a, i) => html`<${Activity} key=${i} ctx=${ctx} tid=${tid} classId=${classId} date=${date} act=${a} idx=${i} many=${many} total=${total} set=${(p) => setAct(i, p)} onRemove=${() => setActs(acts.filter((_, j) => j !== i))} onNoClass=${() => { if (inModal) closeModal(); openAbsence(ctx, tid, { from: date, to: date, reason: 'unknown' }); }} onResOnly=${editing ? null : () => { if (inModal) closeModal(); openResults(ctx, tid, { classId, seq: a.seq }); }} />`)}
     ${many ? html`<div class=${left === 0 ? 'okbox' : 'warnbox'}>${t('Périodes restantes')} : <b>${left}</b>${left === 0 ? ' ✓' : left > 0 ? ' · ' + t('il reste des périodes à répartir') : ' · ' + t('trop de périodes')}</div>` : null}
     ${editing ? null : html`<button type="button" class="link" onClick=${() => { const first = { ...acts[0], per: Math.max(1, total - 1) }; setActs([first, ...acts.slice(1), { ...newAct(ctx, tid, classId, date, acts.some(a => a.type === 'lesson') ? 'assessment' : 'lesson'), per: 1 }]); }}>＋ ${t('J’ai fait une autre activité dans ce cours')}</button>`}
@@ -193,15 +199,15 @@ function ResultsForm({ ctx, tid, init = {}, onDone }) {
     onDone && onDone(rec);
   };
   const rate = T('p') ? T('r') / T('p') * 100 : null;
-  return html`<div class="quick">
-    <p class="hint" style="margin-top:0">${t('Pour saisir les résultats après la correction des copies, où que vous soyez. Aucune heure n’est comptée.')}</p>
-    <${Q} n=${1}>${t('Quelle classe ?')}<//>
-    <div class="chips">${mine.map(id => html`<button type="button" class=${classId === id ? 'on' : ''} onClick=${() => pick(id, seq)}>${classId === id ? html`<${Icon} n="check" size="16" />` : null}${ctx.cls(id).name}</button>`)}</div>
-    <${Q} n=${2}>${t('Quelle séquence ?')}<//>
-    <div class="chips num6">${[1, 2, 3, 4, 5, 6].map(s => html`<button type="button" class=${+seq === s ? 'on' : ''} onClick=${() => pick(classId, s)}>${+seq === s ? html`<${Icon} n="check" size="16" />` : null}${s}</button>`)}</div>
-    <${Q} n=${3}>${t('Résultats de la classe')}<//>
-    <${ResTable} res=${res} rows=${['c', 'p', 'r']} onChange=${setRes} />
-    ${rate != null ? html`<div class=${'ratebox ' + (rate >= 40 ? 'ok' : 'bad')}><div class="rb-top"><span class="rb-ic"><${Icon} n=${rate >= 40 ? 'check' : 'alert'} size="22" /></span><div><b>${t('Taux de réussite : {r}', { r: pc(T('r'), T('p')) })}</b></div></div></div>` : null}
+  const rf = +res.pf ? (+res.rf || 0) / +res.pf * 100 : null, rg = +res.pg ? (+res.rg || 0) / +res.pg * 100 : null, cname = (ctx.cls(classId) || {}).name || '';
+  const others = ctx.classes.filter(c => !mine.includes(c.id));
+  return html`<div class="quick st-results">
+    <label class="st-f"><span>${t('Classe')}</span><select class="input" value=${classId} onChange=${(e) => pick(e.target.value, seq)}>${!classId ? html`<option value="">${t('Choisir la classe…')}</option>` : null}${mine.map(id => html`<option value=${id}>${ctx.cls(id).name}</option>`)}${others.length && tid !== myId() ? others.map(c => html`<option value=${c.id}>${c.name}</option>`) : null}</select></label>
+    <div class="st-f"><span>${t('Séquence')}</span><div class="st-seqs">${[1, 2, 3, 4, 5, 6].map(x => html`<button type="button" class=${+seq === x ? 'on' : ''} aria-pressed=${+seq === x} onClick=${() => pick(classId, x)}>${t('Séquence {s}', { s: x })}</button>`)}</div></div>
+    <${ResTable} res=${res} rows=${['c', 'p', 'r']} onChange=${setRes} cap=${cname ? t('Effectif pré-rempli depuis {c}', { c: cname }) : ''} />
+    ${rate != null ? html`<section class=${'st-rate ' + (rate >= 40 ? 'ok' : 'bad')}><div class="st-rate-h"><span>${t('Taux de réussite global')}</span><b class="st-pill">${rate >= 40 ? '≥ 40 %' : '< 40 %'}</b></div>
+      <p class="st-rate-v num">${pc(T('r'), T('p'))}</p>
+      <div class="st-rate-g"><div><span>${t('Filles')}</span><b class="num">${rf == null ? '—' : num1(rf) + ' % (' + (+res.rf || 0) + '/' + res.pf + ')'}</b></div><div><span>${t('Garçons')}</span><b class="num">${rg == null ? '—' : num1(rg) + ' % (' + (+res.rg || 0) + '/' + res.pg + ')'}</b></div></div></section>` : null}
     ${old(classId, seq) ? html`<p class="hint">${t('Des résultats existent déjà pour cette classe et cette séquence : ils seront remplacés.')}</p>` : null}
     ${err ? html`<div class="err" role="alert">${err}</div>` : null}
     <div class="quick-foot"><button type="button" class="btn block big" onClick=${save}><${Icon} n="check" />${t('Enregistrer les résultats')}</button></div>
@@ -209,7 +215,7 @@ function ResultsForm({ ctx, tid, init = {}, onDone }) {
   </div>`;
 }
 export function openResults(ctx, tid, init = {}) {
-  openModal(() => html`<${Modal} title=${t('Résultats d’une évaluation')} onClose=${closeModal}><${ResultsForm} ctx=${ctx} tid=${tid} init=${init} onDone=${() => closeModal()} /><//>`);
+  openModal(() => html`<${Modal} title=${t('Résultats d’évaluation')} onClose=${closeModal}><${ResultsForm} ctx=${ctx} tid=${tid} init=${init} onDone=${() => closeModal()} /><//>`);
 }
 
 /** Ouvre le formulaire dans une fenêtre (accueil, « Mes cours »). */

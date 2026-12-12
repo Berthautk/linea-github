@@ -13,18 +13,14 @@ const DISCIPLINES = [['Géographie', 'GEO'], ['Histoire', 'HIST'], ['Éducation 
 
 const strip = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').slice(0, 20);
 
-function Lang() { return html`<div class="row" style="justify-content:center"><${Seg} options=${[{ id: 'fr', label: 'Français' }, { id: 'en', label: 'English' }]} value=${state.lang} onChange=${setLanguage} /></div>`; }
-function Brand() { return html`<div class="brand"><img src="/icons/icon-192.png" alt="" /><h1>Rekort</h1><p class="sub">${t('Le suivi pédagogique de votre département, simple et fiable.')}</p></div>`; }
+function Lang() { return html`<div class="st-auth-top"><span>MINESEC · ${t('Cameroun')}</span><div class="st-pills sm">${[['fr', 'FR'], ['en', 'EN']].map(([id, l]) => html`<button type="button" class=${state.lang === id ? 'on' : ''} aria-pressed=${state.lang === id} onClick=${() => setLanguage(id)}>${l}</button>`)}</div></div>`; }
+function Brand() { return html`<div class="brand st-brand"><span class="st-logo"><img src="/icons/icon-192.png" alt="" /></span><h1>Rekort</h1><p class="sub">${t('Le suivi pédagogique de votre département, simple et fiable.')}</p></div>`; }
 
 export function AuthScreen() {
   const [mode, setMode] = useState('login');
   return html`<div class="auth"><${Lang} /><${Brand} />
     ${mode === 'login' ? html`<${Login} go=${setMode} />` : mode === 'signup' ? html`<${Signup} go=${setMode} />` : html`<${Recover} go=${setMode} />`}
-    <div class="pitch">
-      <div><span>📱</span><span>${t('Vos données restent sur votre téléphone : vous saisissez même sans Internet.')}</span></div>
-      <div><span>🔄</span><span>${t('Les collègues d’un même département se synchronisent automatiquement.')}</span></div>
-      <div><span>🧾</span><span>${t('La fiche de l’inspection se remplit toute seule, sur les dates que vous choisissez.')}</span></div>
-    </div></div>`;
+    <p class="st-auth-foot">${t('Fonctionne même sans connexion internet après la première ouverture.')}</p></div>`;
 }
 
 function Login({ go }) {
@@ -35,17 +31,15 @@ function Login({ go }) {
     catch (x) { setErr(x.offline ? t('Pas de connexion à Internet. La première connexion en a besoin.') : x.message); }
     setBusy(false);
   };
-  return html`<form class="card stack" onSubmit=${submit}>
-    <h2>${t('Se connecter')}</h2>
-    <${Field} label=${t('Identifiant')}><input class="input" autocomplete="username" autocapitalize="none" autocorrect="off" value=${u} onInput=${(e) => setU(e.target.value)} required /><//>
-    <${Field} label=${t('Mot de passe')}><${PasswordInput} class="input" autocomplete="current-password" value=${p} onInput=${(e) => setP(e.target.value)} required /><//>
+  return html`<div class="stack st-login"><form class="card stack st-form" onSubmit=${submit}>
+    <${Field} label=${t('Identifiant')}><input class="input" autocomplete="username" autocapitalize="none" autocorrect="off" placeholder=${t('Nom d’utilisateur ou matricule')} value=${u} onInput=${(e) => setU(e.target.value)} required /><//>
+    <${Field} label=${t('Mot de passe')}><${PasswordInput} class="input" autocomplete="current-password" placeholder=${t('Votre mot de passe')} value=${p} onInput=${(e) => setP(e.target.value)} required /><//>
     ${err ? html`<div class="err" role="alert">${err}</div>` : null}
-    <button class="btn block" disabled=${busy}>${busy ? t('Connexion…') : t('Se connecter')}</button>
-    <p class="hint">${t('Vous avez reçu un identifiant et un mot de passe de votre animateur pédagogique ? Saisissez-les ici.')}</p>
-    <hr style="border:0;border-top:1px dashed var(--line);width:100%" />
-    <button type="button" class="btn ghost block" onClick=${() => go('signup')}>${t('Je n’ai pas de compte : créer mon département')}</button>
-    <button type="button" class="btn soft sm" style="align-self:center" onClick=${() => go('recover')}>${t('Mot de passe oublié (animateur)')}</button>
-  </form>`;
+    <button class="btn block st-go" disabled=${busy}><span>${busy ? t('Connexion…') : t('Se connecter')}</span><${Icon} n="right" size="20" /></button>
+    <p class="st-forgot">${t('Mot de passe oublié ? Demandez-le à votre animateur pédagogique.')}</p>
+    <button type="button" class="st-link" style="align-self:center" onClick=${() => go('recover')}>${t('Je suis l’animateur : récupérer mon compte')}</button>
+  </form>
+  <button type="button" class="btn ghost block" onClick=${() => go('signup')}>${t('Je n’ai pas de compte : créer mon département')}</button></div>`;
 }
 
 function Signup({ go }) {

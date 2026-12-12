@@ -6,7 +6,9 @@ import { Ring, Pace, Bar, num1 } from '../ui.js';
 import { state, setUI, myId, me, setScope } from '../store.js';
 import { stats, periodOf, coverTotals, activity, dueRange, gapReport } from '../calc.js';
 import { whereAmI, seqResults, cumulate, evalWeeks, termWeek } from '../progress.js';
-import { fmt, mondayOf, addDays, minISO } from '../dates.js';
+import { fmt, mondayOf, addDays, minISO, dayName, normTime, endFor } from '../dates.js';
+import { openModal } from '../ui.js';
+import { AddTeacher } from './team.js';
 import { THRESHOLDS } from '../consts.js';
 import { TodayCourses } from './teacher.js';
 import { Setup } from './home.js';
@@ -91,16 +93,31 @@ function shortPace(w) {
 }
 const TERM = { T1: '1er trimestre', T2: '2e trimestre', T3: '3e trimestre' };
 
-/** Onglet « Équipe » de l'animateur. */
+/** Onglet « Équipe » de l'animateur (maquette 13.5) : ajouter, la liste des enseignants, l'emploi du temps de celui qu'on touche. */
 export function TeamTab({ live }) {
-  const [q, setQ] = useState(''), p = periodOf(live, 'term');
+  const lang = getLang(), [q, setQ] = useState(''), [sel, setSel] = useState(null), from = addDays(live.today, -6);
   const list = live.teachers.filter(tc => !q || (tc.name + ' ' + classesOf(live, tc.id).map(c => cname(live, c)).join(' ')).toLowerCase().includes(q.toLowerCase()));
-  return html`<div class="page tpage">
-    <div class="search"><${Icon} n="eye2" size="18" /><input class="input" type="search" placeholder=${t('Rechercher un collègue (nom, classe…)')} value=${q} onInput=${(e) => setQ(e.target.value)} aria-label=${t('Rechercher un collègue')} /></div>
-    ${list.map(tc => { const C = coverTotals(live, p.ps, p.pe, tc.id), A = activity(live, tc.id), w = worstPace(live, tc.id);
-      return html`<a class="ccard" href=${'#/settings/team/' + tc.id}><div class="cc-top"><span class="t-av big">${initial(tc.name)}</span><div class="grow"><b class="cc-name">${tc.name}${tc.id === myId() ? ' (' + t('moi') + ')' : ''}</b><span class="sub">${classesOf(live, tc.id).map(c => cname(live, c)).join(', ') || t('aucune classe attribuée')}</span></div>${w ? html`<${Pace} w=${w} />` : null}</div>
-        <div class="cc-lines row"><span><${Icon} n="book" size="16" /><b>${C.planL ? num1(C.rateL) + ' %' : '—'}</b> ${t('du programme ce trimestre')}</span><span><${Icon} n="calendar" size="16" />${A.last ? (A.since === 0 ? t('Dernière saisie : aujourd’hui') : t('Dernière saisie : il y a {n} j', { n: A.since })) : t('Aucune saisie')}</span></div></a>`; })}
-    <div class="shortcuts"><a class="sc teal" href="#/week"><${Icon} n="users" size="24" /><b>${t('Faire la ronde en classe')}</b><${Icon} n="right" size="18" /></a>
-      <a class="sc apri" href="#/settings/team"><${Icon} n="plus" size="24" /><b>${t('Ajouter un collègue, identifiants')}</b><${Icon} n="right" size="18" /></a></div>
+  const hw = (tc) => num1((tc.slots || []).reduce((s, sl) => s + (+sl.h || 0), 0));
+  const idleOf = (tc) => (tc.slots || []).some(sl => +sl.h > 0) && dueRange(live, tc.id, from, live.today).due > 0 && !(live.byTeacher[tc.id] || []).some(e => e.date >= from && e.date <= live.today);
+  const cur = live.teacher(sel) || list.find(idleOf) || list[0];
+  const slots = cur ? (cur.slots || []).filter(sl => +sl.h > 0).slice().sort((a, b) => ((+a.d || 7) - (+b.d || 7)) || String(a.st || '').localeCompare(String(b.st || ''))) : [];
+  const P = live.dept.period || 60, br = live.dept.breaks;
+  return html`<div class="page tpage st-team">
+    <button class="btn block st-add" onClick=${() => openModal(() => html`<${AddTeacher} />`)}><${Icon} n="plus" size="20" />${t('Ajouter un collègue')}</button>
+    ${live.teachers.length > 6 ? html`<div class="search"><${Icon} n="eye2" size="18" /><input class="input" type="search" placeholder=${t('Rechercher un collègue (nom, classe…)')} value=${q} onInput=${(e) => setQ(e.target.value)} aria-label=${t('Rechercher un collègue')} /></div>` : null}
+    <section class="st-today"><h2 class="st-t">${t('Enseignants du département ({n})', { n: live.teachers.length })}</h2>
+    ${list.map((tc, i) => { const A = activity(live, tc.id), idle = idleOf(tc), on = cur && cur.id === tc.id;
+      const seen = !A.last ? t('Aucune saisie') : A.since === 0 ? t('Saisi aujourd’hui') : A.since === 1 ? t('Saisi hier') : idle ? t('Rien saisi cette semaine') : t('Saisi il y a {n} j', { n: A.since });
+      const tone = idle || !A.last ? 'warn' : A.since <= 1 ? 'ok' : '';
+      return html`<article class=${'st-mem' + (idle ? ' warn' : '') + (on ? ' on' : '')}><button class="st-mem-b" onClick=${() => setSel(tc.id)} aria-pressed=${on}><span class=${'st-av ' + (idle ? 'warn' : i % 2 ? 'sc' : 'pc')}>${initial(tc.name)}</span>
+        <span class="grow"><b>${tc.name}${tc.id === myId() ? ' (' + t('moi') + ')' : ''}</b><span class="st-mem-c">${classesOf(live, tc.id).map(c => cname(live, c)).join(', ') || t('aucune classe attribuée')}</span>
+        <small class=${'num ' + tone}>${t('{h} h/sem', { h: hw(tc) })} · ${seen}</small></span></button>
+        <a class="st-chev" href=${'#/settings/team/' + tc.id} aria-label=${t('Ouvrir la fiche de {n}', { n: tc.name })}><${Icon} n="right" size="22" /></a></article>`; })}</section>
+    ${cur ? html`<section class="st-tt"><div class="st-sh"><h2 class="st-t">${t('Emploi du temps · {n}', { n: cur.name })}</h2><span class="tab">${t('{h} h', { h: hw(cur) })}</span></div>
+      ${slots.length ? slots.map(sl => { const st = normTime(sl.st), en = normTime(sl.en) || (st ? endFor(st, sl.h, br, P) : '');
+        return html`<div class="st-slot"><span class="num">${dayName((+sl.d || 0) % 7, lang)} · ${cname(live, sl.c)}${st ? ' · ' + st + ' → ' + en : ''}</span><b class="num">${num1(+sl.h)} h</b></div>`; })
+        : html`<p class="sub">${t('Pas encore d’emploi du temps.')}</p>`}
+      <a class="btn soft block" href=${'#/settings/team/' + cur.id}><${Icon} n="edit" size="18" />${t('Modifier l’emploi du temps')}</a></section>` : null}
+    <a class="hod-adv" href="#/week">${t('Faire la ronde en classe')}</a>
   </div>`;
 }

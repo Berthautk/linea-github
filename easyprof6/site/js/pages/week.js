@@ -113,7 +113,7 @@ export function Week() {
   if (!tid) return html`<div class="page"><${Empty} icon="👥" title=${t('Aucun collègue')} text=${t('Ajoutez d’abord vos collègues dans Accueil › Équipe.')}><a class="btn sm" href="#/settings/team">${t('Ouvrir Équipe')}</a><//></div>`;
   const tc = ctx.teacher(tid), pe = sat < ctx.today ? sat : ctx.today > mon ? ctx.today : mon, S = stats(ctx, tid, mon, pe);
   const days = [0, 1, 2, 3, 4, 5].map(k => addDays(mon, k)), noTT = !(tc.slots || []).length;
-  return html`<div class="page"><div class="page-h"><h1>${t('Ronde en classe')}</h1><a class="btn soft sm" href="#/log">${t('Ma saisie')}</a></div>
+  return html`<div class="page"><div class="page-h" style="justify-content:flex-end"><a class="btn soft sm" href="#/log">${t('Ma saisie')}</a></div>
     <p class="sub">${t('Choisissez le collègue dont les élèves vous parlent, puis cochez ce qu’ils vous disent. Tout est enregistré à son nom, et ses statistiques se mettent à jour tout de suite.')}</p>
     <div class="card stack"><div class="row" style="flex-wrap:wrap;gap:8px">${list.map(x => html`<button class=${'btn sm ' + (x.id === tid ? '' : 'soft')} onClick=${() => setUI({ wtid: x.id })}>${x.short || x.name}</button>`)}</div>
       <div class="row" style="flex-wrap:nowrap"><button class="icon-btn" onClick=${() => setUI({ wweek: addDays(mon, -7) })} aria-label=${t('Précédent')}><${Icon} n="left" /></button>

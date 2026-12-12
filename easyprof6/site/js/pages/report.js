@@ -42,7 +42,7 @@ function LetterSide({ text }) {
   const lines = text.split('\n');
   return html`<div><b>${lines[0]}</b>${lines.slice(1).map(l => html`<br />${l}`)}</div>`;
 }
-function Letterhead({ d, hd }) {
+export function Letterhead({ d, hd }) {
   return html`<div class="hd"><${LetterSide} text=${letterText(hd, 'fr')} />
       <div style="align-self:center">${showArms(hd) ? html`<img src="/icons/armoiries.png" alt="" style="width:74px;height:auto;display:block;margin:0 auto 4px" />` : null}<div style="font-weight:800;font-size:10px">${up(d.name)}</div></div>
       <${LetterSide} text=${letterText(hd, 'en')} /></div>`;
@@ -154,6 +154,7 @@ function Bilan({ ctx, p, S, facts, acts }) {
 
 export function Report({ sub } = {}) {
   useEffect(() => { fitPaper(); const f = () => fitPaper(); addEventListener('resize', f); return () => removeEventListener('resize', f); });
+  useEffect(() => { if (state.ui.autoprint) { setUI({ autoprint: 0 }); setTimeout(() => window.print(), 500); } }, []);   // « Imprimer PDF » depuis Fiche à imprimer : un seul toucher
   const ctx = makeCtx(viewData()), ap = apView(), tid = currentTid();
   const tab0 = ['sheet', 'recap', 'bilan', 'evals'].includes(sub) ? sub : state.ui.rtab || 'sheet', tab = tab0 === 'bilan' && !ap ? 'sheet' : tab0, setTab = (v) => { setUI({ rtab: v }); location.hash = '#/report/' + v; }, [edit, setEdit] = useState({ ft: null, ac: null });
   const p = state.ui.rperiod && state.ui.rperiod.ps ? state.ui.rperiod : periodOf(ctx, 'term');   // par défaut : le trimestre en cours, comme l'accueil

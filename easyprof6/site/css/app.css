@@ -672,3 +672,27 @@ details.why summary::after { content: '▾'; color: var(--muted); }
 details.why[open] summary::after { content: '▴'; }
 details.why p { margin: 0; line-height: 1.45; }
 .chips.wrap > button { white-space: normal; text-align: left; max-width: 100%; min-height: 46px; font-size: 15px; }
+
+/* Espace de l'animateur : accueil à quatre boutons, Avancé, mode administrateur (13.4) */
+.nav.n3 { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 900px) { .nav.n3 { grid-template-columns: 1fr; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.linkbtn { background: none; border: 0; padding: 10px 0; min-height: 44px; color: var(--teal-d); font: 600 14.5px var(--font); text-decoration: underline; cursor: pointer; }
+.btn.apri { background: var(--apricot); color: #3b2a06; }
+.btn.apri:hover { background: var(--apricot-d); color: #fff; }
+.hod-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 900px) { .hod-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.hod-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 140px; padding: 16px 14px; background: var(--card); border: 1.5px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); text-decoration: none; color: var(--text); }
+.hod-tile:hover { border-color: var(--teal); }
+.hod-tile b { font-size: 17px; line-height: 1.2; } .hod-tile small { color: var(--muted); font-size: 13px; line-height: 1.3; }
+.hod-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--teal-l); color: var(--teal-d); }
+.hod-admin { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 20px; background: linear-gradient(135deg, var(--hero-a), var(--hero-b)); color: #fff; text-decoration: none; }
+.hod-admin b { display: block; font-size: 17px; } .hod-admin small { display: block; opacity: .9; font-size: 13px; margin-top: 2px; }
+.hod-adv { display: block; padding: 14px 16px; border: 1.5px dashed var(--line); border-radius: 16px; color: var(--text); text-decoration: none; font-size: 15px; }
+.hod-links { justify-content: space-between; }
+.adm-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.adm-tabs button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--text); font: 650 14px var(--font); }
+.adm-tabs button.on { background: var(--teal-l); border-color: var(--teal); color: var(--teal-d); }
+.adm-card { padding: 6px 8px; }
+.adm-tbl td, .adm-tbl th { text-align: left; }
+.adm-tbl td.adm-ed { width: 48px; padding: 4px; text-align: right; }

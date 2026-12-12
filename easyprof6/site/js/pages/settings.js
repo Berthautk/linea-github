@@ -23,8 +23,9 @@ import { syncNow } from '../sync.js';
 import { evalWeeks } from '../progress.js';
 import { APP_VERSION } from '../version.js';
 import { MorePage } from './me.js';
+import { backTo } from '../back.js';
 
-const Back = ({ title, children }) => html`<div class="page-h"><div class="row"><a class="icon-btn" href="#/more" aria-label=${t('Retour')}><${Icon} n="left" /></a><h1>${title}</h1></div>${children}</div>`;
+const Back = ({ title, children }) => html`<div class="page-h"><div class="row"><a class="icon-btn" href=${backTo()} aria-label=${t('Retour')}><${Icon} n="left" /></a><h1>${title}</h1></div>${children}</div>`;
 
 function RecoveryCard() {
   const [pw, setPw] = useState(''), [err, setErr] = useState('');
@@ -67,7 +68,7 @@ function Profile({ part = 'profile' }) {
       : inst ? html`<button class="btn accent" onClick=${() => confirmDialog({ title: t('Installer Rekort ?'), message: t('Rekort sera ajouté à l’écran d’accueil de cet appareil, comme une application, et s’ouvrira même sans Internet.'), confirm: t('Installer'), onConfirm: async () => { inst.prompt(); await inst.userChoice; window.__epInstall = null; update(() => { }); } })}><${Icon} n="download" />${t('Installer Rekort sur ce téléphone')}</button>` : html`<p class="sub">${t('Pour installer l’application : menu du navigateur › « Ajouter à l’écran d’accueil » ou « Installer l’application ».')}</p>`}
       <button class="btn soft" onClick=${() => askLogout(logout)}><${Icon} n="logout" />${t('Se déconnecter')}</button>
       <button class="btn danger" onClick=${() => confirmDialog({ title: t('Effacer les données de cet appareil ?'), message: t('Vos données restent enregistrées sur le serveur et reviendront à la prochaine connexion. Les saisies pas encore synchronisées seraient perdues.'), confirm: t('Effacer et se déconnecter'), danger: true, onConfirm: () => logout({ wipe: true }) })}>${t('Se déconnecter et effacer cet appareil')}</button></div>
-    ` : null}${part === 'profile' ? html`<${SaveBar} to="#/more" label=${t('Enregistrer et revenir')} />` : null}</div>`;
+    ` : null}${part === 'profile' ? html`<${SaveBar} to=${backTo()} label=${t('Enregistrer et revenir')} />` : null}</div>`;
 }
 
 function Dept({ part = 'all' }) {
@@ -94,7 +95,7 @@ function Dept({ part = 'all' }) {
       ${(d.breaks || DEFAULT_BREAKS).map((b, i, all) => html`<div class="row" style="gap:8px"><input class="input" type="time" value=${b.f} onChange=${(e) => applyTiming({ breaks: all.map((x, j) => (j === i ? { ...x, f: e.target.value } : x)) })} /><span>→</span><input class="input" type="time" value=${b.t} onChange=${(e) => applyTiming({ breaks: all.map((x, j) => (j === i ? { ...x, t: e.target.value } : x)) })} />
         <button class="icon-btn" onClick=${() => applyTiming({ breaks: all.filter((_, j) => j !== i) })} aria-label=${t('Supprimer')}><${Icon} n="trash" /></button></div>`)}
       <div class="row"><button class="btn soft sm" onClick=${() => applyTiming({ breaks: [...(d.breaks || DEFAULT_BREAKS), { f: '10:00', t: '10:15' }] })}><${Icon} n="plus" />${t('Ajouter une pause')}</button></div></div>
-    ` : null}<${SaveBar} to=${part === 'all' ? '#/home' : '#/more'} label=${part === 'all' ? t('Enregistrer et terminer') : t('Enregistrer et revenir')} /></div>`;
+    ` : null}<${SaveBar} to=${part === 'all' ? '#/home' : backTo()} label=${part === 'all' ? t('Enregistrer et terminer') : t('Enregistrer et revenir')} /></div>`;
 }
 
 const nextYearName = (y) => { const m = /(\d{4})\D+(\d{4})/.exec(y || ''); return m ? (+m[1] + 1) + '/' + (+m[2] + 1) : ''; };
@@ -136,7 +137,7 @@ function Year({ part = 'all' }) {
       <p class="hint" style="margin-top:8px">${t('Ces jours sont retirés des heures dues de tous les enseignants et ne déclenchent aucun rappel.')}</p></div>
     ` : null}${show('reasons') ? html`<div class="card"><div class="card-h"><h3>${t('Comment compter les jours sans cours déclarés ?')}</h3></div><div class="list">${REASONS.map(r => { const out = ctx.reasonOut(r.id); return html`<div class="item"><div class="dot">${r.icon}</div><div class="grow"><b>${t(r.fr)}</b></div><${Seg} options=${[{ id: 'out', label: t('Non dû') }, { id: 'abs', label: t('Absence') }]} value=${out ? 'out' : 'abs'} onChange=${(v) => saveDept({ dueOut: { ...(d.dueOut || {}), [r.id]: v === 'out' } })} /></div>`; })}</div>
       <p class="hint" style="margin-top:8px">${t('« Non dû » : ces heures sont retirées des heures dues (pas de faute de l’enseignant). « Absence » : elles restent dues mais ne sont pas faites.')}</p></div>
-    ` : null}<${SaveBar} to=${part === 'all' ? '#/home' : '#/more'} label=${part === 'all' ? t('Enregistrer et terminer') : t('Enregistrer et revenir')} /></div>`;
+    ` : null}<${SaveBar} to=${part === 'all' ? '#/home' : backTo()} label=${part === 'all' ? t('Enregistrer et terminer') : t('Enregistrer et revenir')} /></div>`;
 }
 
 function ClassEdit({ cls }) {

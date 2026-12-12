@@ -11,6 +11,7 @@ import { entryText } from './teacher.js';
 import { openQuickLog } from './saisir.js';
 import { saveAssign } from '../actions.js';
 import { makeCtx } from '../calc.js';
+import { backTo } from '../back.js';
 
 const LEVEL_FR = { 'form 1': 'Form 1', 'form 2': 'Form 2', 'form 3': 'Form 3', 'form 4': 'Form 4', 'form 5': 'Form 5', 'lower sixth': 'Lower Sixth', 'upper sixth': 'Upper Sixth' };
 const eff = (c) => { const e = (c && c.effectif) || {}; return { total: +e.total || 0, f: +e.girls || 0, g: +e.boys || 0 }; };
@@ -48,7 +49,7 @@ export function ClassesList({ ctx }) {
     ${ap ? html`<div class="scope-big sm"><${Seg} full options=${[{ id: 'mine', label: t('Mes classes ({n})', { n: mineN }) }, { id: 'all', label: t('Toutes ({n})', { n: pairs(ctx, true).length }) }]} value=${all ? 'all' : 'mine'} onChange=${(v) => setUI({ call: v })} /></div>` : null}
     ${list.length ? list.map(p => html`<${ClassCard} ctx=${ctx} p=${p} all=${all} />`)
       : html`<div class="emptyx"><div class="em-ic"><${Icon} n="book" size="40" /></div><b>${ap && !all ? t('Vous n’avez pas encore de classe à vous.') : t('Votre animateur ne vous a pas encore attribué de classe.')}</b>
-        <p class="sub">${ap ? t('Attribuez les classes dans Plus › Classes et leçons prévues.') : t('Dès qu’une classe vous sera attribuée, sa progression s’affichera ici.')}</p>
+        <p class="sub">${ap ? t('Attribuez les classes dans Accueil › Classes et programmes.') : t('Dès qu’une classe vous sera attribuée, sa progression s’affichera ici.')}</p>
         ${ap ? html`<a class="btn" href="#/settings/classes">${t('Attribuer les classes')}</a>` : null}</div>`}
   </div>`;
 }
@@ -140,7 +141,7 @@ export function PaceWhy({ ctx, tid, classId, w, open = false }) {
 /** Page « Fiches de progression » : toutes les classes (animateur) ou les miennes, avec le calcul du retard expliqué. */
 export function ProgressPage() {
   const ctx = makeCtx(state.data), all = apView(), ps = pairs(ctx, all);
-  return html`<div class="page tpage"><div class="page-h"><div class="row"><a class="icon-btn" href="#/more" aria-label=${t('Retour')}><${Icon} n="left" /></a><h1>${t('Fiches de progression')}</h1></div></div>
+  return html`<div class="page tpage"><div class="page-h"><div class="row"><a class="icon-btn" href=${backTo()} aria-label=${t('Retour')}><${Icon} n="left" /></a><h1>${t('Fiches de progression')}</h1></div></div>
     <p class="sub">${t('Pour chaque classe : la fiche suivie, où en est l’enseignant, et le calcul du retard ou de l’avance, ligne par ligne.')}</p>
     ${ps.length ? ps.map(p => { const w = whereAmI(ctx, p.tid, p.classId), tc = ctx.teacher(p.tid); return html`<div class="card stack" style="gap:6px"><a class="row" href=${'#/classes/' + p.classId + '/' + p.tid} style="text-decoration:none;color:inherit"><b class="grow">${(ctx.cls(p.classId) || {}).name}${all && tc ? ' · ' + tc.name : ''}</b><${Pace} w=${w} /></a>
       ${w ? html`<${PaceWhy} ctx=${ctx} tid=${p.tid} classId=${p.classId} w=${w} />` : html`<p class="sub">${t('Pas de fiche de progression pour cette classe (programme non choisi).')}</p>`}</div>`; }) : html`<p class="sub">${t('Aucune classe.')}</p>`}</div>`;

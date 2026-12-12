@@ -11,6 +11,7 @@ import { fmt, minISO } from '../dates.js';
 import { reasonOf, THRESHOLDS } from '../consts.js';
 import { letterText, showArms } from '../letterhead.js';
 import { exportWord } from '../exports.js';
+import { backTo } from '../back.js';
 
 const up = (s) => String(s || '').toUpperCase();
 function factorTexts(ctx, S) {
@@ -159,7 +160,7 @@ export function Report({ sub } = {}) {
   const S = stats(ctx, tid, p.ps, p.pe), Y = stats(ctx, tid, ctx.ys, p.pe);
   const who = tid ? (ctx.teacher(tid) || {}).name : '';
   const facts = edit.ft != null ? edit.ft : factorTexts(ctx, S), acts = edit.ac != null ? edit.ac : actionTexts(S);
-  return html`<div class="page"><div class="page-h noprint"><div class="row"><a class="icon-btn" href="#/more" aria-label=${t('Retour')}><${Icon} n="left" /></a><h1>${({ sheet: t('Fiche d’inspection'), recap: t('Fiche pédagogique'), bilan: t('Bilan du département'), evals: t('Évaluations et assiduité') })[tab]}</h1></div></div>
+  return html`<div class="page"><div class="page-h noprint"><div class="row"><a class="icon-btn" href=${backTo()} aria-label=${t('Retour')}><${Icon} n="left" /></a><h1>${({ sheet: t('Fiche d’inspection'), recap: t('Fiche pédagogique'), bilan: t('Bilan du département'), evals: t('Évaluations et assiduité') })[tab]}</h1></div></div>
     <div class="export-bar noprint"><button class="btn accent" onClick=${() => window.print()}><${Icon} n="print" />${t('Imprimer PDF')}</button><button class="btn" onClick=${() => exportWord(document.querySelector('.paper'), 'rekort-' + ({ sheet: 'fiche-inspection', recap: 'fiche-pedagogique', bilan: 'bilan', evals: 'evaluations' }[tab] || 'fiche') + '-' + ctx.today)}><${Icon} n="download" />${t('Imprimer Word')}</button></div>
     <div class="noprint stack"><${YearBar} /><${ScopeBar} ctx=${ctx} />${ap && !ctx.assign.some(x => (+x.th || 0) + (+x.pr || 0) > 0) ? html`<a class="notice" href="#/settings/classes"><${Icon} n="alert" size="18" /><span>${t('Les leçons et heures prévues pour l’année ne sont pas encore renseignées : la colonne « prévues » de la fiche affiche 0. Touchez ici pour les saisir, classe par classe.')}</span></a>` : null}<div class="fcards" role="group" aria-label=${t('Quelle fiche ?')}>${[['sheet', t('Fiche de l’Inspection'), t('Heures faites et couverture du programme, classe par classe.')], ['recap', t('Fiche du Censorat (VP office)'), t('Suivi pédagogique : leçons, évaluations et remédiations.')], ...(ap ? [['bilan', t('Bilan de l’animateur'), t('État du département : heures, progression, résultats.')]] : [])].map(([id, title, sub]) => html`<button class=${'fcard' + (tab === id ? ' on' : '')} aria-pressed=${tab === id} onClick=${() => setTab(id)}><span class="f-mini"><i></i><i></i><i></i></span><span class="grow"><b>${title}</b><small>${sub}</small></span>${tab === id ? html`<${Icon} n="check" size="20" />` : html`<${Icon} n="right" size="20" />`}</button>`)}</div>
       <div class="card"><div class="card-h"><h3>${t('Période demandée par l’inspecteur')}</h3></div><${PeriodBar} ctx=${ctx} period=${p} onChange=${(np) => { setUI({ rperiod: np }); setEdit({ ft: null, ac: null }); }} />

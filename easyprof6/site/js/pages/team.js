@@ -12,6 +12,7 @@ import { syncNow } from '../sync.js';
 import { WaButtons } from '../whatsapp.js';
 import { dayName, fmt, slotHours, endFor, normTime, fixSlot } from '../dates.js';
 import { getLang } from '../i18n.js';
+import { backTo } from '../back.js';
 
 export function showCredentials({ name, username, password, phone, fresh = true }) {
   const text = t('Rekort : bonjour {n}, voici votre accès.\nAdresse : {u}\nIdentifiant : {i}\nMot de passe : {p}\nPour installer : ouvrez l’adresse dans Chrome, menu ⋮ › Ajouter à l’écran d’accueil. Vous pouvez désinstaller l’ancienne application EasyProf.\nVous pourrez changer le mot de passe dans Plus › Mot de passe.', { n: name, u: location.origin, i: username, p: password });
@@ -21,7 +22,7 @@ export function showCredentials({ name, username, password, phone, fresh = true 
     <${WaButtons} phone=${phone} text=${text} /><//>`);
 }
 
-function AddTeacher() {
+export function AddTeacher() {
   const [f, setF] = useState({ name: '', phone: '', username: '', password: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const go = async (e) => {
     e.preventDefault(); setBusy(true); setErr('');
@@ -55,9 +56,9 @@ export function Transfer({ ctx }) {
 
 export function Team() {
   const ctx = makeCtx(state.data);
-  return html`<div class="page"><div class="page-h"><div class="row"><a class="icon-btn" href="#/more" aria-label=${t('Retour')}><${Icon} n="left" /></a><h1>${t('Équipe')}</h1></div><button class="btn" onClick=${() => openModal(() => html`<${AddTeacher} />`)}><${Icon} n="plus" />${t('Ajouter un collègue')}</button></div>
+  return html`<div class="page"><div class="page-h"><div class="row"><a class="icon-btn" href=${backTo()} aria-label=${t('Retour')}><${Icon} n="left" /></a><h1>${t('Équipe')}</h1></div><button class="btn" onClick=${() => openModal(() => html`<${AddTeacher} />`)}><${Icon} n="plus" />${t('Ajouter un collègue')}</button></div>
     <p class="sub">${t('Chaque collègue reçoit un identifiant et un mot de passe. Il retrouve ensuite ses classes, son emploi du temps et son avancement sur son téléphone.')}</p>
-    <a class="notice" href="#/settings/data" style="text-decoration:none"><${Icon} n="upload" size="18" /><span>${t('Vous avez un fichier de sauvegarde (avec les emplois du temps) ? Importez-le : Plus › Sauvegarde et import.')}</span></a>
+    <a class="notice" href="#/settings/data" style="text-decoration:none"><${Icon} n="upload" size="18" /><span>${t('Vous avez un fichier de sauvegarde (avec les emplois du temps) ? Importez-le : Accueil › Avancé › Sauvegarde et import.')}</span></a>
     <div class="notice" style="background:var(--teal-l)"><${Icon} n="lock" size="18" /><span><b>${t('Un collègue a oublié son identifiant ou son mot de passe ?')}</b> ${t('Son identifiant est affiché sous son nom. Pour le mot de passe, touchez « Nouveau mot de passe » : l’ancien est annulé et le nouveau s’affiche, avec un message prêt à envoyer sur WhatsApp. Les mots de passe ne sont pas conservés en clair : on ne peut pas les relire, seulement les remplacer.')}</span></div>
     <div class="card"><div class="list">${ctx.teachers.map(tc => { const n = ctx.assign.filter(a => a.teacherId === tc.id).length, sl = (tc.slots || []).length;
       const copy = () => { try { navigator.clipboard.writeText(tc.username); setToast(t('Identifiant copié : {u}', { u: tc.username })); } catch { } };
@@ -122,7 +123,7 @@ function Plan({ tc, ctx }) {
   const upd = (a, k, v) => saveAssign({ teacherId: tc.id, classId: a.classId, th: a.th, pr: a.pr, fs: a.fs, hth: a.hth, hpr: a.hpr, hours: a.hours, n0: a.n0, [k]: v, ...(k === 'hth' || k === 'hpr' ? { hours: 0 } : {}) });
   const tot = mine.reduce((s, a) => s + (+a.th || 0), 0);
   return html`<div class="card"><div class="card-h"><h3>${t('Classes et leçons prévues')}</h3><${Chip} tone="info">${tot} ${t('leçons dans l’année')}<//></div>
-    <p class="sub" style="margin-bottom:10px">${t('Indiquez, pour chaque classe de ce collègue, le nombre de leçons à faire dans l’année (programme). Rekort en déduit où il devrait en être chaque semaine et signale les retards.')}</p><p class="hint" style="margin-bottom:10px">${t('Vous pouvez aussi régler ces chiffres classe par classe dans Plus › Classes et leçons prévues.')}</p>
+    <p class="sub" style="margin-bottom:10px">${t('Indiquez, pour chaque classe de ce collègue, le nombre de leçons à faire dans l’année (programme). Rekort en déduit où il devrait en être chaque semaine et signale les retards.')}</p><p class="hint" style="margin-bottom:10px">${t('Vous pouvez aussi régler ces chiffres classe par classe dans Accueil › Classes et programmes, ou dans Admin › Leçons prévues.')}</p>
     ${mine.length ? html`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>${t('Classe')}</th><th>${t('Leçons de théorie')}</th><th>${t('Leçons de TP')}</th><th>${t('Heures de théorie')}</th><th>${t('Heures de TP')}</th><th></th></tr></thead><tbody>
       ${mine.map(a => html`<tr><td>${(ctx.cls(a.classId) || {}).name || a.classId}</td>${['th', 'pr', 'hth', 'hpr'].map(k => html`<td><${DraftInput} class="input" type="number" min="0" inputmode="numeric" style="width:84px;min-height:40px" value=${a[k] || ''} onChange=${(e) => upd(a, k, +e.target.value || 0)} /></td>`)}<td><button class="icon-btn" onClick=${() => removeAssign(tc.id, a.classId)} aria-label=${t('Retirer')}><${Icon} n="x" /></button></td></tr>`)}</tbody></table></div>` : html`<${Empty} icon="📚" title=${t('Aucune classe pour ce collègue')} text=${t('Ajoutez ses classes ci-dessous.')} />`}
     ${free.length ? html`<div class="row" style="margin-top:12px"><select class="input grow" value=${add} onChange=${(e) => setAdd(e.target.value)}><option value="">${t('Ajouter une classe…')}</option>${free.map(c => html`<option value=${c.id}>${c.name}</option>`)}</select><button class="btn" disabled=${!add} onClick=${() => { saveAssign({ teacherId: tc.id, classId: add }); setAdd(''); }}><${Icon} n="plus" />${t('Ajouter')}</button></div>` : (!ctx.classes.length ? html`<p class="sub">${t('Créez d’abord les classes.')}</p>` : null)}</div>`;

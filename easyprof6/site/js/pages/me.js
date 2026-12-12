@@ -10,11 +10,12 @@ import { syncNow } from '../sync.js';
 import { APP_VERSION } from '../version.js';
 import { fmt } from '../dates.js';
 import { resetOnboard } from './onboard.js';
+import { backTo } from '../back.js';
 
-const Row = ({ href, ic, title, sub, onClick, tone = '' }) => (href
+export const Row = ({ href, ic, title, sub, onClick, tone = '' }) => (href
   ? html`<a class="mrow" href=${href} onClick=${onClick}><span class=${'m-ic ' + tone}><${Icon} n=${ic} /></span><span class="grow"><b>${title}</b>${sub ? html`<small>${sub}</small>` : null}</span><${Icon} n="right" size="18" /></a>`
   : html`<button class="mrow" onClick=${onClick}><span class=${'m-ic ' + tone}><${Icon} n=${ic} /></span><span class="grow"><b>${title}</b>${sub ? html`<small>${sub}</small>` : null}</span><${Icon} n="right" size="18" /></button>`);
-const Group = ({ title, children }) => html`<h3 class="grp">${title}</h3><div class="mgroup">${children}</div>`;
+export const Group = ({ title, children }) => html`<h3 class="grp">${title}</h3><div class="mgroup">${children}</div>`;
 
 export function syncText() {
   const st = state.sync.status, last = state.sync.last;
@@ -93,7 +94,7 @@ export function MorePage() {
 }
 export const MePage = MorePage;
 
-const Back = ({ title }) => html`<div class="page-h"><div class="row"><a class="icon-btn" href="#/more" aria-label=${t('Retour')}><${Icon} n="left" /></a><h1>${title}</h1></div></div>`;
+const Back = ({ title }) => html`<div class="page-h"><div class="row"><a class="icon-btn" href=${backTo()} aria-label=${t('Retour')}><${Icon} n="left" /></a><h1>${title}</h1></div></div>`;
 
 export function AboutPage() {
   return html`<div class="page tpage textpage"><${Back} title=${t('À propos de Rekort')} />

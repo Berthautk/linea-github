@@ -110,7 +110,7 @@ export function Week() {
   const others = ctx.teachers.filter(x => x.id !== myId()), list = others.length ? others : ctx.teachers;
   const tid = state.ui.wtid && ctx.teacher(state.ui.wtid) ? state.ui.wtid : (list[0] || {}).id;
   const mon = state.ui.wweek || mondayOf(ctx.today), sat = addDays(mon, 5), lang = getLang();
-  if (!tid) return html`<div class="page"><${Empty} icon="👥" title=${t('Aucun collègue')} text=${t('Ajoutez d’abord vos collègues dans Plus › Équipe.')}><a class="btn sm" href="#/settings/team">${t('Ouvrir Équipe')}</a><//></div>`;
+  if (!tid) return html`<div class="page"><${Empty} icon="👥" title=${t('Aucun collègue')} text=${t('Ajoutez d’abord vos collègues dans Accueil › Équipe.')}><a class="btn sm" href="#/settings/team">${t('Ouvrir Équipe')}</a><//></div>`;
   const tc = ctx.teacher(tid), pe = sat < ctx.today ? sat : ctx.today > mon ? ctx.today : mon, S = stats(ctx, tid, mon, pe);
   const days = [0, 1, 2, 3, 4, 5].map(k => addDays(mon, k)), noTT = !(tc.slots || []).length;
   return html`<div class="page"><div class="page-h"><h1>${t('Ronde en classe')}</h1><a class="btn soft sm" href="#/log">${t('Ma saisie')}</a></div>

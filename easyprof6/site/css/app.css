@@ -697,3 +697,15 @@ details.why p { margin: 0; line-height: 1.45; }
 .adm-tbl td, .adm-tbl th { text-align: left; }
 .adm-tbl td.adm-ed { width: 48px; padding: 4px; text-align: right; }
 .tiles3 > button > span small { display: block; margin-top: 3px; font-weight: 500; font-size: 11.5px; color: var(--muted); }
+/* 13.4.2 : la section active se voit tout de suite dans la barre du bas (téléphone) */
+@media (max-width: 899px) {
+  .nav a.on:not(.add) { background: transparent; color: var(--teal-d); font-weight: 800; }
+  .nav a svg { box-sizing: content-box; padding: 3px 14px; border-radius: 999px; transition: background .15s; }
+  .nav a.on:not(.add) svg { background: var(--teal); color: #fff; stroke-width: 2.4; }
+  .nav a.add i svg { padding: 0; }
+  .nav a.add.on i { box-shadow: 0 0 0 4px var(--card), 0 0 0 7px var(--teal), 0 8px 18px #C9841866; }
+  .nav a.add.on span { color: var(--teal-d); font-weight: 800; }
+  .nav a.on span { position: relative; }
+  .nav a.on span::after { content: ''; position: absolute; left: 15%; right: 15%; bottom: -4px; height: 3px; border-radius: 3px; background: var(--teal); }
+}
+

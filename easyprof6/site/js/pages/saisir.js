@@ -221,8 +221,7 @@ export function openQuickLog(ctx, tid, init) {
 /** Page « Saisir ». */
 export function Saisir({ ctx }) {
   const tid = myId(), [k, setK] = useState(0);
-  return html`<div class="page"><div class="page-h"><h1>${t('Saisir un cours')}</h1><div class="row">${isAP() ? html`<a class="btn soft sm" href="#/week">${t('Ronde en classe')}</a>` : null}</div></div>
-    ${ctx.classes.length && ctx.assign.some(a => a.teacherId === tid) ? html`<button type="button" class="btn soft block" style="margin-bottom:12px" onClick=${() => openResults(ctx, tid)}><${Icon} n="chart" />${t('Saisir les résultats d’une évaluation (sans compter d’heures)')}</button>` : null}
+  return html`<div class="page">${isAP() ? html`<div class="row" style="justify-content:flex-end;margin-bottom:10px"><a class="btn soft sm" href="#/week">${t('Ronde en classe')}</a></div>` : null}
     ${!ctx.classes.length ? html`<div class="card"><p class="sub">${t('L’animateur pédagogique doit d’abord créer les classes du département.')}</p></div>`
       : html`<div class="card"><${QuickLog} key=${k} ctx=${ctx} tid=${tid} onDone=${() => { setK(k + 1); location.hash = '#/home'; }} /></div>`}
 </div>`;

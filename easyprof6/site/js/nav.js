@@ -122,6 +122,15 @@ export function BottomNav({ route }) {
   sheetRef.current = sheet;
   useEffect(() => { setBar(readBar(sp, model)); setPlus(false); setEdit(false); }, [sp]);
   useEffect(() => { if (sheet === 'open') setSheet('line'); }, [route]);
+  // la petite barre s'ouvre toujours sur sa première sous-rubrique, et montre celle où l'on est sans avoir à faire défiler
+  const subsRef = useRef(null);
+  useEffect(() => {
+    const box = subsRef.current; if (!box) return;
+    const on = box.querySelector('button.on');
+    if (!on || on === box.firstElementChild) { box.scrollLeft = 0; return; }
+    const l = on.offsetLeft, r = l + on.offsetWidth;
+    if (l < box.scrollLeft) box.scrollLeft = Math.max(0, l - 8); else if (r > box.scrollLeft + box.clientWidth) box.scrollLeft = r - box.clientWidth + 8;
+  }, [route, sheet, sp]);
   useEffect(() => {   // la hauteur réelle de la pile du bas sert au bas des pages et aux messages
     const el = stackRef.current; if (!el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => { if (sheetRef.current === 'open') return; if (window.innerWidth < 900) document.documentElement.style.setProperty('--nav-h', Math.round(el.getBoundingClientRect().height) + 'px'); else document.documentElement.style.removeProperty('--nav-h'); });
@@ -157,7 +166,7 @@ export function BottomNav({ route }) {
     ${tab ? html`<div class=${'subsheet ' + sheet} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${(e) => { drag.current = null; e.currentTarget.style.transform = ''; }}>
       <div class="sh-handle" aria-hidden="true"><i></i></div>
       ${sheet !== 'hid' ? html`<div class="sh-line">
-        ${sheet === 'line' ? html`<div class="sh-subs" role="tablist" aria-label=${tab.label}>${tab.subs.map(s => html`<button role="tab" aria-selected=${s === cur} class=${s === cur ? 'on' : ''} onClick=${() => go(s)}>${s.label}</button>`)}</div>` : html`<b class="sh-title">${tab.label}</b>`}
+        ${sheet === 'line' ? html`<div class="sh-subs" key=${tab.id} ref=${subsRef} role="tablist" aria-label=${tab.label}>${tab.subs.map(s => html`<button role="tab" aria-selected=${s === cur} class=${s === cur ? 'on' : ''} onClick=${() => go(s)}>${s.label}</button>`)}</div>` : html`<b class="sh-title">${tab.label}</b>`}
         <button class="sh-chev" onClick=${() => setSheet(sheet === 'open' ? 'line' : 'open')} aria-label=${sheet === 'open' ? t('Réduire') : t('Tout afficher')} aria-expanded=${sheet === 'open'}><${Icon} n="up" size="20" /></button></div>` : null}
       ${sheet === 'open' ? html`<div class="sh-panel"><div class="sh-grid">${tab.subs.map(s => html`<button class=${s === cur ? 'on' : ''} onClick=${() => go(s)}><${Icon} n=${s.ic} size="22" /><b>${s.label}</b><small>${s.d}</small></button>`)}</div>
         <p class="sh-hint">${t('Tirez vers le bas pour réduire')}</p></div>` : null}

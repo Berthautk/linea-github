@@ -1099,7 +1099,7 @@ button.top-back { border: 0; background: transparent; cursor: pointer; }
 .sh-handle { display: flex; justify-content: center; padding: 7px 0 5px; cursor: grab; touch-action: none; }
 .sh-handle i { width: 36px; height: 4px; border-radius: 2px; background: var(--st-outline-v); }
 .sh-line { display: flex; align-items: center; gap: 4px; padding: 0 4px 8px 8px; }
-.sh-subs { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.sh-subs { position: relative; flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .sh-subs::-webkit-scrollbar { display: none; }
 .sh-subs button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 9999px; border: 1px solid var(--st-outline-v); background: var(--st-low); color: var(--st-on-surface); font: 600 13px/1 var(--font); white-space: nowrap; }
 .sh-subs button.on { background: var(--st-primary); border-color: var(--st-primary); color: var(--st-on-primary); }

@@ -72,11 +72,11 @@ test('rythme des leçons : attendues proportionnelles aux heures de cours ; reta
   const st = mk({ assign: [{ id: 'K:USA', teacherId: 'K', classId: 'USA', th: 20, pr: 0, hours: 0 }] });
   const c = makeCtx(st, '2026-10-30');
   const yearH = dueRange(c, 'K', c.ys, c.ye).byClass.USA, partH = dueRange(c, 'K', c.ys, '2026-10-30').byClass.USA;
-  const prog = classProgress(c, 'K', '2026-10-30')[0];
+  const prog = classProgress(c, 'K', '2026-10-30').find(r => r.classId === 'USA');
   assert.equal(prog.classId, 'USA'); assert.equal(prog.expected, Math.round(20 * partH / yearH * 10) / 10);
   assert.equal(prog.done, 0); assert.equal(prog.status, 'late'); assert.ok(prog.lag > 3);
   const st2 = mk({ assign: st.assign, entries: Array.from({ length: 5 }, (_, i) => E('x' + i, 'K', '2026-09-1' + i, { classId: 'USA', n: i + 1 })) });
-  const p2 = classProgress(makeCtx(st2, '2026-10-30'), 'K')[0];
+  const p2 = classProgress(makeCtx(st2, '2026-10-30'), 'K').find(r => r.classId === 'USA');
   assert.equal(p2.done, 5); assert.ok(p2.status === 'ok' || p2.status === 'slight' || p2.status === 'ahead');
   assert.equal(lagStatus(0.5), 'ok'); assert.equal(lagStatus(2), 'slight'); assert.equal(lagStatus(5), 'late'); assert.equal(lagStatus(-2), 'ahead');
 });
@@ -483,4 +483,16 @@ test('retard : Sixth avec sous-branches cochées dans le désordre, position dé
   // reprise (régularisation) : leçons ajoutées
   st.assign[0].pos = 0; st.regul = [{ id: 'r', teacherId: 'K', classId: 'LS', d: '2026-09-07', d2: '2026-10-01', h: 0, lessons: 4 }];
   assert.equal(whereAmI(makeCtx(st, '2026-10-19'), 'K', 'LS').done, 4);
+});
+
+test('fiche du département : un collègue inscrit seulement par son emploi du temps a son nom sur ses classes (sans rien saisir)', () => {
+  const st = mk({ assign: [{ id: 'K:F3A', teacherId: 'K', classId: 'F3A', th: 10 }] });
+  const rows = followUp(makeCtx(st, '2026-10-13'), ...P1).g2.concat(followUp(makeCtx(st, '2026-10-13'), ...P1).g1);
+  const row = (id) => rows.find(r => r.id === id);
+  assert.deepEqual(row('F5SC').teachers.sort(), ['NEB', 'TSOGO'], 'aucune saisie, aucun rattachement : les noms viennent de l’emploi du temps');
+  assert.ok(row('F3A').teachers.includes('KAMDEM') && row('F3A').teachers.includes('ASTHA'), 'classe partagée : les deux noms');
+  assert.equal(makeCtx(st, '2026-10-13').assign.find(a => a.id === 'K:F3A').th, 10, 'un vrai programme n’est pas remplacé');
+  // retiré à la main : pas recréé
+  st.assign.push({ id: 'N:F5SC', deleted: true });
+  assert.deepEqual(followUp(makeCtx(st, '2026-10-13'), ...P1).g1.find(r => r.id === 'F5SC').teachers.includes('NEB'), true, 'il a des heures prévues dans la classe : il reste nommé');
 });

@@ -17,6 +17,14 @@ export function makeCtx(state, today = todayISO()) {
   const teachers = (state.teachers || []).filter(t => !t.deleted).map(t => ({ ...t, short: displayShort(t) }));   // nom de famille sur les fiches, jamais le prénom
   const classes = (state.classes || []).filter(c => !c.deleted);
   const assign = (state.assign || []).filter(a => !a.deleted);
+  // Une classe de l'emploi du temps d'un collègue est SA classe, même si personne ne l'a encore rattaché à elle dans « Classes et leçons prévues » :
+  // sinon son nom manque sur les fiches (colonne « Enseignant(s) »). Rattachement implicite, sans programme (0 leçon) ; retiré à la main, il n'est pas recréé.
+  const removed = new Set((state.assign || []).filter(a => a.deleted).map(a => a.id)), has = new Set(assign.map(a => a.teacherId + ':' + a.classId));
+  for (const tc of teachers) for (const sl of tc.slots || []) {
+    const id = tc.id + ':' + sl.c;
+    if (!sl.c || has.has(id) || removed.has(id) || !classes.some(c => c.id === sl.c)) continue;
+    has.add(id); assign.push({ id, teacherId: tc.id, classId: sl.c, th: 0, pr: 0, fs: 0, hth: 0, hpr: 0, hours: 0, n0: 0, auto: true });
+  }
   const regul = (state.regul || []).filter(r => !r.deleted);
   const entries = (state.entries || []).filter(e => !e.deleted);
   const byTeacher = {}, abs = {}, absSlot = {};
@@ -468,7 +476,7 @@ export function followUp(ctx, ps, pe, tid = null) {
   for (const c of cells) (byClass[c.cid] = byClass[c.cid] || []).push(c);
   const mineCls = tid ? new Set([...ctx.assign.filter(a => a.teacherId === tid).map(a => a.classId), ...cells.filter(x => x.rawL || x.rawH || x.planH).map(x => x.cid)]) : null;
   const rows = ctx.classes.filter(c => !mineCls || mineCls.has(c.id)).map(c => {
-    const A = ctx.assign.filter(a => a.classId === c.id && (!tid || a.teacherId === tid)), cc = sumCells(byClass[c.id] || []), ids = tid ? new Set([tid]) : new Set([...A.map(a => a.teacherId), ...(byClass[c.id] || []).filter(x => x.rawL || x.rawH).map(x => x.tid)]);
+    const A = ctx.assign.filter(a => a.classId === c.id && (!tid || a.teacherId === tid)), cc = sumCells(byClass[c.id] || []), ids = tid ? new Set([tid]) : new Set([...A.map(a => a.teacherId), ...(byClass[c.id] || []).filter(x => x.rawL || x.rawH || x.planH || x.planL).map(x => x.tid)]);
     let lastEval = null;
     for (const t of ctx.teachers) { if (tid && t.id !== tid) continue; for (const e of ctx.byTeacher[t.id] || []) {
       if (e.classId !== c.id || e.type === 'absence' || !e.date || e.date < ps || e.date > pe) continue;

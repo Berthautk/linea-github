@@ -238,7 +238,7 @@ textarea.input { min-height: 84px; resize: vertical; }
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   body { background: #fff; }
-  .nav, .top, .noprint, .toast { display: none !important; }
+  .nav, .top, .noprint, .no-print, .toast, .notice, .warnbox, .export-bar { display: none !important; }   /* avertissements de l'écran : jamais sur une fiche imprimée */
   .shell { display: block; } .main { padding: 0; } .page { padding: 0; max-width: none; }
   .paper { border: 0; padding: 0; border-radius: 0; overflow: visible; } .paper .annex { page-break-before: always; }
   .card { box-shadow: none; border: 0; padding: 0; }

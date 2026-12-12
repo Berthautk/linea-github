@@ -496,3 +496,13 @@ test('fiche du département : un collègue inscrit seulement par son emploi du t
   st.assign.push({ id: 'N:F5SC', deleted: true });
   assert.deepEqual(followUp(makeCtx(st, '2026-10-13'), ...P1).g1.find(r => r.id === 'F5SC').teachers.includes('NEB'), true, 'il a des heures prévues dans la classe : il reste nommé');
 });
+
+test('effectif : une seule valeur partout, la saisie la plus récente gagne (classe ou résultats d’évaluation)', () => {
+  const st = mk(); st.classes[0] = { id: 'F3A', name: 'Form 3 A', cycle: '1er', effectif: { total: 0, girls: 0, boys: 0 }, u: 100 };
+  st.entries = [{ id: 'r1', teacherId: 'K', classId: 'F3A', date: '2026-10-21', type: 'correction', seq: 1, minutes: 0, start: '', res: { cf: 20, cg: 16, pf: 20, pg: 16, rf: 10, rg: 8 }, u: 200 }];
+  assert.deepEqual(makeCtx(st, '2026-10-30').cls('F3A').effectif, { total: 36, girls: 20, boys: 16 }, 'classe à 0 : l’effectif des résultats s’affiche');
+  st.classes[0] = { ...st.classes[0], effectif: { total: 40, girls: 22, boys: 18 }, u: 300 };
+  assert.equal(makeCtx(st, '2026-10-30').cls('F3A').effectif.total, 40, 'corrigé ensuite sur la classe : la classe gagne');
+  st.entries.push({ ...st.entries[0], id: 'r2', seq: 2, res: { cf: 21, cg: 17, pf: 21, pg: 17, rf: 11, rg: 9 }, u: 400 });
+  assert.equal(makeCtx(st, '2026-10-30').cls('F3A').effectif.total, 38, 'nouveaux résultats : ils gagnent');
+});

@@ -15,7 +15,19 @@ export function makeCtx(state, today = todayISO()) {
   const off = new Set();
   for (const r of dept.calendar || []) if (r.f) eachDay(r.f, r.t || r.f).forEach(d => off.add(d));
   const teachers = (state.teachers || []).filter(t => !t.deleted).map(t => ({ ...t, short: displayShort(t) }));   // nom de famille sur les fiches, jamais le prénom
-  const classes = (state.classes || []).filter(c => !c.deleted);
+  const entries = (state.entries || []).filter(e => !e.deleted);
+  // Effectif d'une classe : une seule valeur partout. La plus récente gagne, qu'elle ait été saisie sur la classe (Plus › Classes)
+  // ou avec des résultats d'évaluation (« Élèves de la classe », filles + garçons), par n'importe quel enseignant de la classe.
+  const lastEff = {};
+  for (const e of entries) {
+    const r = e.res; if (!r || !e.classId) continue;
+    const girls = +r.cf || 0, boys = +r.cg || 0, u = +e.u || 0;
+    if (girls + boys > 0 && (!lastEff[e.classId] || u > lastEff[e.classId].u)) lastEff[e.classId] = { u, total: girls + boys, girls, boys };
+  }
+  const classes = (state.classes || []).filter(c => !c.deleted).map(c => {
+    const L = lastEff[c.id], ef = c.effectif || {};
+    return L && (!(+ef.total) || L.u > (+c.u || 0)) ? { ...c, effectif: { total: L.total, girls: L.girls, boys: L.boys } } : c;
+  });
   const assign = (state.assign || []).filter(a => !a.deleted);
   // Une classe de l'emploi du temps d'un collègue est SA classe, même si personne ne l'a encore rattaché à elle dans « Classes et leçons prévues » :
   // sinon son nom manque sur les fiches (colonne « Enseignant(s) »). Rattachement implicite, sans programme (0 leçon) ; retiré à la main, il n'est pas recréé.
@@ -26,7 +38,6 @@ export function makeCtx(state, today = todayISO()) {
     has.add(id); assign.push({ id, teacherId: tc.id, classId: sl.c, th: 0, pr: 0, fs: 0, hth: 0, hpr: 0, hours: 0, n0: 0, auto: true });
   }
   const regul = (state.regul || []).filter(r => !r.deleted);
-  const entries = (state.entries || []).filter(e => !e.deleted);
   const byTeacher = {}, abs = {}, absSlot = {};
   for (const e of entries) {
     (byTeacher[e.teacherId] = byTeacher[e.teacherId] || []).push(e);

@@ -1193,3 +1193,15 @@ button.top-back { border: 0; background: transparent; cursor: pointer; }
 .restab td { padding: 4px 2px; } .st-res .hint { padding: 4px 8px; }
 .st-res .restab { table-layout: fixed; width: 100%; } .st-res .restab thead th:first-child { width: 28%; }
 .st-res .restab .input.num { width: 100%; min-width: 0; }
+/* v13.7.1 : la fiche pédagogique de suivi tient sur UNE page A4 paysage, même avec 20+ classes */
+@media print {
+  @page { margin: 7mm; }
+  .paper.wide { font-size: 8px; }
+  .paper.wide .hd { font-size: 7px; line-height: 1.25; } .paper.wide .hd img { width: 46px !important; margin-bottom: 1px !important; }
+  .paper.wide h2 { font-size: 12px; margin: 4px 0 1px; }
+  .paper.wide table.follow { font-size: 8px; line-height: 1.1; } .paper.wide table.follow th { font-size: 6.5px; padding: 1.5px 2px; } .paper.wide table.follow td { padding: 1.5px 2px; }
+  .paper.wide > div[style*="space-between"] { margin: 3px 0 4px !important; font-size: 9px !important; }
+  .paper.wide > p { font-size: 6.5px !important; line-height: 1.25; margin-top: 3px !important; }
+  .paper.wide .sig { margin-top: 6px; font-size: 8px; } .paper.wide .sig div { min-height: 32px; padding: 3px; }
+  .paper.wide, .paper.wide table.follow, .paper.wide .sig { break-inside: avoid; page-break-inside: avoid; }
+}

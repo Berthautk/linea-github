@@ -21,8 +21,8 @@ export function makeCtx(state, today = todayISO()) {
   const lastEff = {};
   for (const e of entries) {
     const r = e.res; if (!r || !e.classId) continue;
-    const girls = +r.cf || 0, boys = +r.cg || 0, u = +e.u || 0;
-    if (girls + boys > 0 && (!lastEff[e.classId] || u > lastEff[e.classId].u)) lastEff[e.classId] = { u, total: girls + boys, girls, boys };
+    const girls = +r.cf || 0, boys = +r.cg || 0, u = +e.u || 0, tot = girls + boys || +r.ct || 0;
+    if (tot > 0 && (!lastEff[e.classId] || u > lastEff[e.classId].u)) lastEff[e.classId] = { u, total: tot, girls, boys };
   }
   const classes = (state.classes || []).filter(c => !c.deleted).map(c => {
     const L = lastEff[c.id], ef = c.effectif || {};
@@ -495,19 +495,22 @@ export function followUp(ctx, ps, pe, tid = null) {
     } }
     // évaluations de la classe (même chiffres pour tous ses enseignants) : cumul des séquences de la période (trimestre = séquences 1 + 2)
     const seqs = Object.entries(SEQ[c.id] || {}).filter(([q, r]) => inPeriod(q, r)).map(([, r]) => r), cum = cumulate(seqs);
-    const size = seqs.length ? Math.max(...seqs.map(r => r.cf + r.cg)) : 0, eff = size || +((c.effectif || {}).total) || 0;
+    const size = seqs.length ? Math.max(...seqs.map(r => r.cf + r.cg + (r.ct || 0))) : 0, eff = size || +((c.effectif || {}).total) || 0;
     const hasEv = seqs.length > 0 || !!lastEval;
     // une période de plusieurs séquences ne fait pas d'élèves en plus : on prend la moyenne par séquence (36 et 32 évalués → 34), jamais leur somme (68 pour 36 élèves)
     const rem = seqs.filter(r => r.remed), avg = (v, n) => (n ? Math.round(v / n) : 0), sumOf = (l, f) => l.reduce((s, r) => s + f(r), 0);
     const ev = seqs.length ? avg(cum.comp, seqs.length) : lastEval ? lastEval.evaluated : 0;
-    const ok = seqs.length ? avg(sumOf(rem, r => r.rf + r.rg), rem.length) : lastEval ? lastEval.passed : 0;
-    const evR = seqs.length ? avg(sumOf(rem, r => r.pf + r.pg), rem.length) : ev, evBase = eff;
+    const ok = seqs.length ? avg(sumOf(rem, r => r.rf + r.rg + (r.rt || 0)), rem.length) : lastEval ? lastEval.passed : 0;
+    const evR = seqs.length ? avg(sumOf(rem, r => r.pf + r.pg + (r.pt || 0)), rem.length) : ev, evBase = eff;
+    // filles / garçons : seulement quand l'enseignant les a saisis (sinon la fiche garde un total unique)
+    const mx = (f) => (seqs.length ? Math.max(...seqs.map(f)) : 0), effF = mx(r => r.cf), effG = mx(r => r.cg), evF = seqs.length ? avg(cum.pf, seqs.length) : 0, evG = seqs.length ? avg(cum.pg, seqs.length) : 0;
+    const okF = avg(sumOf(rem, r => r.rf), rem.length), okG = avg(sumOf(rem, r => r.rg), rem.length), split = effF + effG + evF + evG + okF + okG > 0 ? 1 : 0;
     return { id: c.id, name: c.name, cycle: c.cycle, teachers: [...ids].map(i => (ctx.teacher(i) || {}).short || (ctx.teacher(i) || {}).name || '').filter(Boolean),
-      planL: cc.planL, doneL: cc.doneL, rawL: cc.rawL, planH: cc.planH, doneH: cc.doneH, rawH: cc.rawH, planPr: cc.planPr, pr: cc.donePr, planDg: cc.planDg, digital: cc.doneDg, eff, ev, ok, evR, evBase, hasEv: hasEv ? 1 : 0, nSeq: seqs.length, remed: cum.remed };
+      planL: cc.planL, doneL: cc.doneL, rawL: cc.rawL, planH: cc.planH, doneH: cc.doneH, rawH: cc.rawH, planPr: cc.planPr, pr: cc.donePr, planDg: cc.planDg, digital: cc.doneDg, eff, ev, ok, evR, evBase, effF, effG, evF, evG, okF, okG, split, hasEv: hasEv ? 1 : 0, nSeq: seqs.length, remed: cum.remed };
   });
   const fin = (r) => ({ ...r, rateL: pct(r.doneL, r.planL), rateH: pct(r.doneH, r.planH), ratePr: pct(r.pr, r.planPr), rateDg: pct(r.digital, r.planDg), rateEv: Math.min(100, pct(r.ev, r.evBase || r.eff)), rateOk: pct(r.ok, r.evR) });
-  const KEYS = ['planL', 'doneL', 'rawL', 'planH', 'doneH', 'rawH', 'planPr', 'pr', 'planDg', 'digital', 'eff', 'ev', 'ok', 'evR', 'evBase', 'hasEv', 'remed'];
-  const sum = (list) => fin(list.reduce((a, r) => { for (const k of KEYS) a[k] += r.hasEv || (k !== 'ev' && k !== 'ok' && k !== 'evR' && k !== 'evBase') ? r[k] : 0; return a; }, Object.fromEntries(KEYS.map(k => [k, 0]))));
+  const KEYS = ['planL', 'doneL', 'rawL', 'planH', 'doneH', 'rawH', 'planPr', 'pr', 'planDg', 'digital', 'eff', 'ev', 'ok', 'evR', 'evBase', 'hasEv', 'remed', 'effF', 'effG', 'evF', 'evG', 'okF', 'okG', 'split'];
+  const sum = (list) => fin(list.reduce((a, r) => { for (const k of KEYS) a[k] += r.hasEv || (!['ev', 'ok', 'evR', 'evBase', 'evF', 'evG', 'okF', 'okG'].includes(k)) ? r[k] : 0; return a; }, Object.fromEntries(KEYS.map(k => [k, 0]))));
   const all = rows.map(fin), g1 = all.filter(r => r.cycle !== '2nd'), g2 = all.filter(r => r.cycle === '2nd');
   return { g1, g2, t1: sum(g1), t2: sum(g2), total: sum(all), over: all.filter(r => r.rawL > r.planL + 0.05 || r.rawH > r.planH + 0.05), n: all.length };
 }

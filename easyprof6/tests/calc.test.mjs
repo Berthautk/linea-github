@@ -506,3 +506,14 @@ test('effectif : une seule valeur partout, la saisie la plus récente gagne (cla
   st.entries.push({ ...st.entries[0], id: 'r2', seq: 2, res: { cf: 21, cg: 17, pf: 21, pg: 17, rf: 11, rg: 9 }, u: 400 });
   assert.equal(makeCtx(st, '2026-10-30').cls('F3A').effectif.total, 38, 'nouveaux résultats : ils gagnent');
 });
+
+test('résultats de séquence : total seul (sans filles / garçons), filles + garçons, ou mélange', async () => {
+  const { seqResults, cumulate, resTotal } = await import('../site/js/progress.js');
+  const st = mk({ entries: [
+    E('t1', 'K', '2026-10-21', { classId: 'F3A', type: 'correction', n: null, seq: 1, res: { ct: 77, pt: 70, rt: 35 } }),
+    E('t2', 'K', '2026-12-03', { classId: 'F3A', type: 'correction', n: null, seq: 2, res: { cf: 40, cg: 37, pf: 36, pg: 30, rf: 20, rg: 10, pt: 99 } })] });
+  const R = seqResults(makeCtx(st, '2026-12-10')).F3A;
+  assert.equal(R[1].pt, 70); assert.equal(R[1].pf + R[1].pg, 0);
+  assert.equal(R[2].pt, 0, 'filles + garçons l’emportent sur un ancien total'); assert.equal(resTotal({ pf: 36, pg: 30 }, 'p'), 66);
+  const c = cumulate([R[1], R[2]]); assert.equal(c.comp, 136); assert.equal(c.pass, 65); assert.equal(c.size, 154);
+});

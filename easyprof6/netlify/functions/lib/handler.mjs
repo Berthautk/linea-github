@@ -38,7 +38,7 @@ function cleanEntry(e, tid) {
     eval: e.eval && typeof e.eval === 'object' ? { evaluated: num(e.eval.evaluated), passed: num(e.eval.passed) } : null,
     reason: str(e.reason, 20), note: str(e.note, 200), term: str(e.term, 8),
     done: e.done === false ? false : undefined, seq: e.seq ? Math.min(6, Math.max(1, num(e.seq))) : undefined,
-    res: e.res && typeof e.res === 'object' ? Object.fromEntries(['cf', 'cg', 'pf', 'pg', 'rf', 'rg'].filter(k => e.res[k] !== '' && e.res[k] != null).map(k => [k, Math.min(500, Math.max(0, num(e.res[k])))])) : undefined,
+    res: e.res && typeof e.res === 'object' ? Object.fromEntries(['cf', 'cg', 'pf', 'pg', 'rf', 'rg', 'ct', 'pt', 'rt'].filter(k => e.res[k] !== '' && e.res[k] != null).map(k => [k, Math.min(500, Math.max(0, num(e.res[k])))])) : undefined,
     resource: str(e.resource, 80) || undefined, prac: e.prac ? true : undefined,
   };
 }

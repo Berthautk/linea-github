@@ -1643,4 +1643,8 @@ export const EN = {
   "Données du département, réglages, emplois du temps": "Department data, settings, timetables",
   "Espace enseignant : vos cours, vos classes, vos fiches.": "Teacher space: your lessons, your classes, your sheets.",
   "Espace AP : tout le département.": "HOD Space: the whole department.",
+  "Élèves de la classe · total (sans filles/garçons)": "Students in the class · total (no girls/boys split)",
+  "Ont composé · total (sans filles/garçons)": "Sat the test · total (no girls/boys split)",
+  "Ont réussi · total (sans filles/garçons)": "Passed · total (no girls/boys split)",
+  "Vous n’avez pas le sexe des élèves ? Remplissez seulement la colonne « Total ». Sinon remplissez filles et garçons : le total se calcule seul.": "Don’t have the students’ sex? Fill in only the “Total” column. Otherwise fill in girls and boys: the total adds up by itself.",
 };

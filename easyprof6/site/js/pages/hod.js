@@ -217,8 +217,8 @@ function tables(ctx) {
 
   const withRes = (viewData().entries || []).filter(e => !e.deleted && e.res && ctx.cls(e.classId))
     .sort((a, b) => cn(a.classId).localeCompare(cn(b.classId)) || (+a.seq || 0) - (+b.seq || 0) || tn(a.teacherId).localeCompare(tn(b.teacherId)));
-  const T = (r, k) => (+r[k + 'f'] || 0) + (+r[k + 'g'] || 0);
-  const RES = [['cf', t('Élèves de la classe · filles')], ['cg', t('Élèves de la classe · garçons')], ['pf', t('Ont composé · filles')], ['pg', t('Ont composé · garçons')], ['rf', t('Ont réussi (≥ 10/20) · filles')], ['rg', t('Ont réussi (≥ 10/20) · garçons')]];
+  const T = (r, k) => (+r[k + 'f'] || 0) + (+r[k + 'g'] || 0) || +r[k + 't'] || 0;
+  const RES = [['cf', t('Élèves de la classe · filles')], ['cg', t('Élèves de la classe · garçons')], ['pf', t('Ont composé · filles')], ['pg', t('Ont composé · garçons')], ['rf', t('Ont réussi (≥ 10/20) · filles')], ['rg', t('Ont réussi (≥ 10/20) · garçons')], ['ct', t('Élèves de la classe · total (sans filles/garçons)')], ['pt', t('Ont composé · total (sans filles/garçons)')], ['rt', t('Ont réussi · total (sans filles/garçons)')]];
   const res = {
     cols: [t('Classe'), t('Séq.'), t('Enseignant'), t('Ont composé'), t('≥ 10')],
     rows: withRes.map(e => ({ cells: [cn(e.classId), e.seq ? String(e.seq) : '—', tn(e.teacherId), String(T(e.res, 'p')), String(T(e.res, 'r'))],

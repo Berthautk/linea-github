@@ -101,7 +101,11 @@ export function whereAmI(ctx, tid, classId, today = ctx.today) {
 
 /* ---------- évaluations par séquence ---------- */
 export const seqTerm = (seq) => Math.ceil((+seq || 0) / 2);   // séquences 1-2 → 1er trimestre, 3-4 → 2e, 5-6 → 3e
-const sumRes = (r) => ({ cf: +r.cf || 0, cg: +r.cg || 0, pf: +r.pf || 0, pg: +r.pg || 0, rf: +r.rf || 0, rg: +r.rg || 0 });
+/** Chiffres d'une saisie : filles / garçons, ou, à défaut, le total seul (ct, pt, rt) quand l'enseignant n'a pas le sexe des élèves. */
+const sumRes = (r) => { const o = { cf: +r.cf || 0, cg: +r.cg || 0, pf: +r.pf || 0, pg: +r.pg || 0, rf: +r.rf || 0, rg: +r.rg || 0 };
+  for (const k of ['c', 'p', 'r']) o[k + 't'] = o[k + 'f'] + o[k + 'g'] > 0 ? 0 : +r[k + 't'] || 0; return o; };
+/** Total d'une ligne (élèves / composé / réussi) : filles + garçons, sinon le total saisi. */
+export const resTotal = (r, k) => { const s = (+r[k + 'f'] || 0) + (+r[k + 'g'] || 0); return s || +r[k + 't'] || 0; };
 /** Résultats par classe et par séquence : la dernière remédiation saisie (sinon l'évaluation, sans les réussites). */
 export function seqResults(ctx, { from, to } = {}) {
   const best = {};
@@ -117,10 +121,10 @@ export function seqResults(ctx, { from, to } = {}) {
 }
 /** Cumul de plusieurs séquences d'une classe (trimestre = ses deux séquences). */
 export function cumulate(list) {
-  const t = { cf: 0, cg: 0, pf: 0, pg: 0, rf: 0, rg: 0, n: 0, remed: 0 };
-  for (const r of list) { if (!r) continue; for (const k of ['cf', 'cg', 'pf', 'pg', 'rf', 'rg']) t[k] += r[k]; t.n++; if (r.remed) t.remed++; }
-  const comp = t.pf + t.pg, pass = t.rf + t.rg;
-  return { ...t, comp, pass, size: t.cf + t.cg, rate: t.remed && comp ? Math.round(pass / comp * 1000) / 10 : null, rateF: t.remed && t.pf ? Math.round(t.rf / t.pf * 1000) / 10 : null, rateG: t.remed && t.pg ? Math.round(t.rg / t.pg * 1000) / 10 : null };
+  const t = { cf: 0, cg: 0, pf: 0, pg: 0, rf: 0, rg: 0, ct: 0, pt: 0, rt: 0, n: 0, remed: 0 };
+  for (const r of list) { if (!r) continue; for (const k of ['cf', 'cg', 'pf', 'pg', 'rf', 'rg', 'ct', 'pt', 'rt']) t[k] += r[k] || 0; t.n++; if (r.remed) t.remed++; }
+  const comp = t.pf + t.pg + t.pt, pass = t.rf + t.rg + t.rt;
+  return { ...t, comp, pass, size: t.cf + t.cg + t.ct, rate: t.remed && comp ? Math.round(pass / comp * 1000) / 10 : null, rateF: t.remed && t.pf ? Math.round(t.rf / t.pf * 1000) / 10 : null, rateG: t.remed && t.pg ? Math.round(t.rg / t.pg * 1000) / 10 : null };
 }
 
 /** Semaine d'évaluation en cours (définie par l'animateur), ou null. */

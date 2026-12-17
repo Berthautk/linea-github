@@ -19,14 +19,23 @@ const DIGI = ['lesson', 'practical', 'further'];   // ce qui peut être « digit
 const RESOURCES = ['Carte projetée', 'Vidéo', 'Diaporama', 'Tableau interactif', 'Smartphone', 'Salle multimédia'];
 const Q = ({ n, children, sub }) => html`<div class="q"><i>${n}</i><span>${children}${sub ? html`<small>${sub}</small>` : null}</span></div>`;
 
-/** Tableau filles / garçons / total pour une évaluation (2 lignes) ou une remédiation (3 lignes). */
+/** Tableau filles / garçons / total pour une évaluation (2 lignes) ou une remédiation (3 lignes).
+ *  Le sexe des élèves n'est pas toujours connu : on peut ne remplir que la colonne « Total » (clés ct, pt, rt). Si filles ou garçons sont remplis, le total se calcule tout seul. */
+const rtot = (res, r) => { const s = (+res[r + 'f'] || 0) + (+res[r + 'g'] || 0); return s || +res[r + 't'] || 0; };
 function ResTable({ res, rows, onChange, cap }) {
   const lab = { c: cap ? t('Effectif') : t('Élèves de la classe'), p: t('Ont composé'), r: t('Ont réussi (≥ 10/20)') };
-  const setv = (k, v) => onChange({ ...res, [k]: v === '' ? '' : Math.max(0, +v) });
-  const cell = (k) => html`<td><div class="stepper"><button type="button" aria-label=${t('Moins')} onClick=${() => setv(k, Math.max(0, (+res[k] || 0) - 1))}><${Icon} n="minus" size="16" /></button>
-    <input class="input num" type="number" min="0" inputmode="numeric" value=${res[k] == null ? '' : res[k]} onInput=${(e) => setv(k, e.target.value)} /><button type="button" aria-label=${t('Plus')} onClick=${() => setv(k, (+res[k] || 0) + 1)}><${Icon} n="plus" size="16" /></button></div></td>`;
-  return html`<div class="st-res">${cap ? html`<div class="st-res-cap"><span>${cap}</span><span>${t('Taper un chiffre ou − / +')}</span></div>` : null}<table class="restab"><thead><tr><th>${t('Indicateur')}</th><th class="fcol">${t('Filles')}</th><th class="gcol">${t('Garçons')}</th></tr></thead><tbody>
-    ${rows.map(r => html`<tr><th>${lab[r]}<small>${t('Total')} : ${(+res[r + 'f'] || 0) + (+res[r + 'g'] || 0)}</small></th>${cell(r + 'f')}${cell(r + 'g')}</tr>`)}</tbody></table></div>`;
+  const setv = (k, v) => { const n = v === '' ? '' : Math.max(0, +v), r = k[0], next = { ...res, [k]: n };
+    if (k[1] === 't') { next[r + 'f'] = ''; next[r + 'g'] = ''; }   // un total saisi remplace filles + garçons de cette ligne
+    else next[r + 't'] = '';                                          // filles / garçons : le total se calcule
+    onChange(next); };
+  const val = (k) => (k[1] === 't' ? (rtot(res, k[0]) || (res[k] == null ? '' : res[k])) : res[k] == null ? '' : res[k]);
+  const cur = (k) => (k[1] === 't' ? rtot(res, k[0]) : +res[k] || 0);
+  const cell = (k) => html`<td><div class="stepper"><button type="button" aria-label=${t('Moins')} onClick=${() => setv(k, Math.max(0, cur(k) - 1))}><${Icon} n="minus" size="16" /></button>
+    <input class="input num" type="number" min="0" inputmode="numeric" value=${val(k)} onInput=${(e) => setv(k, e.target.value)} /><button type="button" aria-label=${t('Plus')} onClick=${() => setv(k, cur(k) + 1)}><${Icon} n="plus" size="16" /></button></div></td>`;
+  return html`<div class="st-res">${cap ? html`<div class="st-res-cap"><span>${cap}</span><span>${t('Taper un chiffre ou − / +')}</span></div>` : null}
+    <p class="hint" style="margin:6px 2px">${t('Vous n’avez pas le sexe des élèves ? Remplissez seulement la colonne « Total ». Sinon remplissez filles et garçons : le total se calcule seul.')}</p>
+    <div class="tscroll"><table class="restab"><thead><tr><th>${t('Indicateur')}</th><th class="fcol">${t('Filles')}</th><th class="gcol">${t('Garçons')}</th><th class="tcol">${t('Total')}</th></tr></thead><tbody>
+    ${rows.map(r => html`<tr><th>${lab[r]}</th>${cell(r + 'f')}${cell(r + 'g')}${cell(r + 't')}</tr>`)}</tbody></table></div></div>`;
 }
 const pc = (a, b) => (b ? num1(a / b * 100) + ' %' : '—');
 
@@ -39,7 +48,7 @@ function Activity({ ctx, tid, classId, date, act, set, idx, many, total, onRemov
   const title = act.n != null ? titleOf(ctx, a, cls, kind, act.n) : '';
   const res = act.res || {}, isEval = act.type === 'assessment', isRem = act.type === 'correction';
   const qn = (k) => k;
-  const rate = (+res.pf || 0) + (+res.pg || 0) ? ((+res.rf || 0) + (+res.rg || 0)) / ((+res.pf || 0) + (+res.pg || 0)) * 100 : null;
+  const rate = rtot(res, 'p') ? rtot(res, 'r') / rtot(res, 'p') * 100 : null;
   const term = Math.ceil((+act.seq || 1) / 2);
   return html`<div class=${'act-card' + (many ? ' many' : '')}>
     ${many ? html`<div class="row" style="flex-wrap:nowrap"><b class="grow">${t('Activité {n}', { n: idx + 1 })}</b>${idx > 0 ? html`<button type="button" class="icon-btn" onClick=${onRemove} aria-label=${t('Retirer')}><${Icon} n="trash" /></button>` : null}</div>` : null}
@@ -72,7 +81,7 @@ function Activity({ ctx, tid, classId, date, act, set, idx, many, total, onRemov
       <${Q} n=${qn(6)}>${isEval ? t('Les élèves de la classe') : t('Résultats de la classe')}<//>
       <${ResTable} res=${res} rows=${isEval ? ['c', 'p'] : ['c', 'p', 'r']} onChange=${(r) => set({ res: r })} />
       ${isRem && rate != null ? html`<div class=${'ratebox ' + (rate >= 40 ? 'ok' : 'bad')}><div class="rb-top"><span class="rb-ic"><${Icon} n=${rate >= 40 ? 'check' : 'alert'} size="22" /></span><div><b>${t('Taux de réussite : {r}', { r: pc((+res.rf || 0) + (+res.rg || 0), (+res.pf || 0) + (+res.pg || 0)) })}</b><span class="pace ${rate >= 40 ? 'ok' : 'bad'}">${rate >= 40 ? t('≥ 40 % (seuil atteint)') : t('sous le seuil de 40 %')}</span></div></div>
-        <div class="rb-fg"><span class="f">♀ ${t('Filles')} : ${pc(+res.rf || 0, +res.pf || 0)} <small>(${+res.rf || 0} / ${+res.pf || 0})</small></span><span class="g">♂ ${t('Garçons')} : ${pc(+res.rg || 0, +res.pg || 0)} <small>(${+res.rg || 0} / ${+res.pg || 0})</small></span></div></div>` : null}
+        <div class="rb-fg" hidden=${!((+res.pf || 0) + (+res.pg || 0))}><span class="f">♀ ${t('Filles')} : ${pc(+res.rf || 0, +res.pf || 0)} <small>(${+res.rf || 0} / ${+res.pf || 0})</small></span><span class="g">♂ ${t('Garçons')} : ${pc(+res.rg || 0, +res.pg || 0)} <small>(${+res.rg || 0} / ${+res.pg || 0})</small></span></div></div>` : null}
       <p class="hint">${isEval ? t('« Élèves de la classe » est rempli avec l’effectif de la classe : vérifiez. Vous avez seulement surveillé une salle ? Laissez le tableau vide : vos heures comptent quand même.') : t('Remédiation = correction de l’évaluation et remise des copies. Les deux premières lignes reprennent le jour de l’évaluation.')}</p>` : null}
 
     ${many ? html`<div class="row" style="gap:6px"><span class="lab">${t('Périodes de cette activité')}</span>${[1, 2, 3, 4].filter(x => x <= total).map(x => html`<button type="button" class=${'btn sm ' + (+act.per === x ? '' : 'soft')} onClick=${() => set({ per: x })}>${x}</button>`)}</div>` : null}
@@ -81,7 +90,8 @@ function Activity({ ctx, tid, classId, date, act, set, idx, many, total, onRemov
 
 function prefill(ctx, classId, seq, cur) {
   const r = (seqResults(ctx)[classId] || {})[seq], c = ctx.cls(classId) || {}, e = c.effectif || {};
-  return { cf: cur.cf != null && cur.cf !== '' ? cur.cf : r ? r.cf : +e.girls || '', cg: cur.cg != null && cur.cg !== '' ? cur.cg : r ? r.cg : +e.boys || '', pf: cur.pf != null && cur.pf !== '' ? cur.pf : r ? r.pf : '', pg: cur.pg != null && cur.pg !== '' ? cur.pg : r ? r.pg : '', rf: cur.rf != null ? cur.rf : r && r.remed ? r.rf : '', rg: cur.rg != null ? cur.rg : r && r.remed ? r.rg : '' };
+  const onlyTot = !(+e.girls || 0) && !(+e.boys || 0) && +e.total > 0 ? +e.total : '';
+  return { ct: cur.ct != null && cur.ct !== '' ? cur.ct : r && r.ct ? r.ct : !(r && (r.cf || r.cg)) ? onlyTot : '', pt: cur.pt != null && cur.pt !== '' ? cur.pt : r && r.pt ? r.pt : '', rt: cur.rt != null ? cur.rt : r && r.remed && r.rt ? r.rt : '', cf: cur.cf != null && cur.cf !== '' ? cur.cf : r ? r.cf : +e.girls || '', cg: cur.cg != null && cur.cg !== '' ? cur.cg : r ? r.cg : +e.boys || '', pf: cur.pf != null && cur.pf !== '' ? cur.pf : r ? r.pf : '', pg: cur.pg != null && cur.pg !== '' ? cur.pg : r ? r.pg : '', rf: cur.rf != null ? cur.rf : r && r.remed ? r.rf : '', rg: cur.rg != null ? cur.rg : r && r.remed ? r.rg : '' };
 }
 
 function newAct(ctx, tid, classId, date, type) {
@@ -127,7 +137,7 @@ export function QuickLog({ ctx, tid, init = {}, onDone, inModal }) {
     for (const a of acts) {
       if (isLessonType(a.type) && !(+a.n > 0)) return setErr(t('Indiquez le numéro de la leçon (touchez « Changer de leçon »).'));
       if (DIGI.includes(a.type) && a.digital == null && tid === myId()) return setErr(t('Répondez à la question : la leçon était-elle digitalisée ? (Oui ou Non)'));
-      if (a.res && +a.res.rf + +a.res.rg > +a.res.pf + +a.res.pg) return setErr(t('Plus d’élèves ont réussi que d’élèves ont composé : vérifiez le tableau.'));
+      if (a.res && rtot(a.res, 'r') > rtot(a.res, 'p')) return setErr(t('Plus d’élèves ont réussi que d’élèves ont composé : vérifiez le tableau.'));
     }
     const P = ctx.dept.period || 60, slot = slotFor(classId, date), a0 = ctx.assign.find(x => x.teacherId === tid && x.classId === classId), cls = ctx.cls(classId);
     let cur = (init.entry && init.entry.start) || (slot && slot.st) || '07:30'; const saved = [];
@@ -137,7 +147,7 @@ export function QuickLog({ ctx, tid, init = {}, onDone, inModal }) {
       saved.push(saveEntry({ id: i === 0 && init.entry ? init.entry.id : undefined, teacherId: tid, type: a.type, classId, date, start: cur, end, minutes: per * 60,
         n: isLessonType(a.type) || (a.type === 'further' && +a.n > 0) ? +a.n : null, title: a.type === 'revision' ? a.title || '' : isLessonType(a.type) || a.type === 'further' ? titleOf(ctx, a0, cls, kind, a.n) : '',
         done: a.type === 'lesson' ? a.done !== false : undefined, seq: a.seq || undefined, res,
-        eval: res && (a.type === 'correction' || a.type === 'assessment') ? { evaluated: (+res.pf || 0) + (+res.pg || 0), passed: (+res.rf || 0) + (+res.rg || 0) } : null,
+        eval: res && (a.type === 'correction' || a.type === 'assessment') ? { evaluated: rtot(res, 'p'), passed: rtot(res, 'r') } : null,
         digital: DIGI.includes(a.type) && !!a.digital, resource: a.digital ? a.resource || '' : '', prac: !!a.prac || a.type === 'practical', present: a.present, note: tid === myId() ? '' : t('Saisi par l’animateur pédagogique') }));
       cur = end;
     });
@@ -185,7 +195,7 @@ function ResultsForm({ ctx, tid, init = {}, onDone }) {
   const [err, setErr] = useState('');
   const pick = (cid, s) => { setClassId(cid); setSeq(s); setRes(prefill(ctx, cid, s, {})); };
   const old = (cid, s) => (e0 && e0.classId === cid && +e0.seq === +s ? e0 : (ctx.byTeacher[tid] || []).find(e => e.classId === cid && +e.seq === +s && isResOnly(e)));
-  const T = (k) => (+res[k + 'f'] || 0) + (+res[k + 'g'] || 0);
+  const T = (k) => rtot(res, k), split = (+res.pf || 0) + (+res.pg || 0) > 0;
   const save = () => {
     setErr('');
     if (!classId) return setErr(t('Choisissez la classe.'));
@@ -207,7 +217,7 @@ function ResultsForm({ ctx, tid, init = {}, onDone }) {
     <${ResTable} res=${res} rows=${['c', 'p', 'r']} onChange=${setRes} cap=${cname ? t('Effectif pré-rempli depuis {c}', { c: cname }) : ''} />
     ${rate != null ? html`<section class=${'st-rate ' + (rate >= 40 ? 'ok' : 'bad')}><div class="st-rate-h"><span>${t('Taux de réussite global')}</span><b class="st-pill">${rate >= 40 ? '≥ 40 %' : '< 40 %'}</b></div>
       <p class="st-rate-v num">${pc(T('r'), T('p'))}</p>
-      <div class="st-rate-g"><div><span>${t('Filles')}</span><b class="num">${rf == null ? '—' : num1(rf) + ' % (' + (+res.rf || 0) + '/' + res.pf + ')'}</b></div><div><span>${t('Garçons')}</span><b class="num">${rg == null ? '—' : num1(rg) + ' % (' + (+res.rg || 0) + '/' + res.pg + ')'}</b></div></div></section>` : null}
+      <div class="st-rate-g" hidden=${!split}><div><span>${t('Filles')}</span><b class="num">${rf == null ? '—' : num1(rf) + ' % (' + (+res.rf || 0) + '/' + res.pf + ')'}</b></div><div><span>${t('Garçons')}</span><b class="num">${rg == null ? '—' : num1(rg) + ' % (' + (+res.rg || 0) + '/' + res.pg + ')'}</b></div></div></section>` : null}
     ${old(classId, seq) ? html`<p class="hint">${t('Des résultats existent déjà pour cette classe et cette séquence : ils seront remplacés.')}</p>` : null}
     ${err ? html`<div class="err" role="alert">${err}</div>` : null}
     <div class="quick-foot"><button type="button" class="btn block big" onClick=${save}><${Icon} n="check" />${t('Enregistrer les résultats')}</button></div>

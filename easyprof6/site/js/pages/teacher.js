@@ -22,7 +22,7 @@ export function entryText(ctx, e) {
   const ty = typeOf(e.type), per = Math.max(1, Math.round((+e.minutes || 0) / 60)), P = per > 1 ? t('{n} périodes', { n: per }) : t('1 période');
   if (e.type === 'lesson') return t('Leçon {n}', { n: e.n }) + (e.title ? ' · ' + e.title : '') + ' · ' + P + ' · ' + (e.done === false ? t('en cours') : t('terminée'));
   if (e.type === 'practical' || e.type === 'further') return t(ty.fr) + ' ' + (e.n != null ? e.n : '') + (e.title ? ' · ' + e.title : '') + ' · ' + P;
-  if (e.type === 'assessment' || e.type === 'correction') { const r = e.res || {}, comp = (+r.pf || 0) + (+r.pg || 0), pass = (+r.rf || 0) + (+r.rg || 0);
+  if (e.type === 'assessment' || e.type === 'correction') { const r = e.res || {}, comp = (+r.pf || 0) + (+r.pg || 0) || +r.pt || 0, pass = (+r.rf || 0) + (+r.rg || 0) || +r.rt || 0;
     return t(ty.fr) + (e.seq ? ' · ' + t('séquence {s}', { s: e.seq }) : '') + (e.type === 'correction' && comp ? ' · ' + t('{p} ont réussi sur {c}', { p: pass, c: comp }) : comp ? ' · ' + t('{c} ont composé', { c: comp }) : '') + ' · ' + P; }
   return t(ty.fr) + (e.title ? ' · ' + e.title : '') + ' · ' + P;
 }

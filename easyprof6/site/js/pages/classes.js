@@ -79,8 +79,8 @@ function Journal({ ctx, tid, classId }) {
 
 function Results({ ctx, classId }) {
   const R = seqResults(ctx)[classId] || {};
-  const row = (label, r) => html`<tr><th>${label}</th><td>${r ? r.pf : '—'}</td><td>${r && r.remed ? r.rf : '—'}</td><td>${r ? r.pg : '—'}</td><td>${r && r.remed ? r.rg : '—'}</td><td>${r ? r.pf + r.pg : '—'}</td><td>${r && r.remed ? r.rf + r.rg : '—'}</td><td class="b">${r && r.remed && (r.pf + r.pg) ? num1((r.rf + r.rg) / (r.pf + r.pg) * 100) + ' %' : '—'}</td></tr>`;
-  const term = (k) => { const list = [R[2 * k - 1], R[2 * k]].filter(Boolean); if (!list.length) return null; const c = cumulate(list); return { pf: c.pf, pg: c.pg, rf: c.rf, rg: c.rg, remed: c.remed > 0 }; };
+  const row = (label, r) => html`<tr><th>${label}</th><td>${r ? r.pf : '—'}</td><td>${r && r.remed ? r.rf : '—'}</td><td>${r ? r.pg : '—'}</td><td>${r && r.remed ? r.rg : '—'}</td><td>${r ? r.pf + r.pg + r.pt : '—'}</td><td>${r && r.remed ? r.rf + r.rg + r.rt : '—'}</td><td class="b">${r && r.remed && (r.pf + r.pg + r.pt) ? num1((r.rf + r.rg + r.rt) / (r.pf + r.pg + r.pt) * 100) + ' %' : '—'}</td></tr>`;
+  const term = (k) => { const list = [R[2 * k - 1], R[2 * k]].filter(Boolean); if (!list.length) return null; const c = cumulate(list); return { pf: c.pf, pg: c.pg, rf: c.rf, rg: c.rg, pt: c.pt, rt: c.rt, remed: c.remed > 0 }; };
   return html`<div class="tscroll"><table class="rtab"><thead><tr><th rowspan="2">${t('Séq.')}</th><th colspan="2">${t('Filles')}</th><th colspan="2">${t('Garçons')}</th><th colspan="3">${t('Total')}</th></tr>
     <tr><th>${t('Comp.')}</th><th>${t('Réuss.')}</th><th>${t('Comp.')}</th><th>${t('Réuss.')}</th><th>${t('Comp.')}</th><th>${t('Réuss.')}</th><th>${t('Taux')}</th></tr></thead>
     <tbody>${[1, 2, 3, 4, 5, 6].map(s => row(String(s), R[s]))}</tbody>

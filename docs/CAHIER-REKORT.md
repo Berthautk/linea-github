@@ -25,7 +25,7 @@ Ce cahier est la référence unique de la refonte. En cas de conflit :
 
 **Ordre de travail prévu :**
 
-1. L'AP valide ce cahier (fait : plus aucune question ouverte au 18 décembre 2026, partie 13).
+1. L'AP valide ce cahier et répond aux questions (toutes les questions ont une réponse au 18 décembre 2026, partie 13).
 2. Code, écran par écran, au plus près des maquettes retenues, avec les corrections de ce cahier.
 3. Avant tout essai : sauvegarde des données (fichier), puis essai sur **une seule classe** (partie 11).
 4. Mise en ligne seulement sur le feu vert de l'AP.

@@ -248,7 +248,7 @@ Livre ouvert, barres de progression et coche ambre (maquette `00`). Icônes de l
 ### 5.2 Programme de la classe (AP)
 
 - **But** : saisir le programme daté de chaque niveau d'après la fiche de progression, et y ajouter ce qui manque (statistiques, lecture de cartes).
-- **Contenu** : choix de la classe (Form 1 à Form 5, Lower Sixth, Upper Sixth) ; en Sixth seulement, une deuxième rangée pour la branche ; rappel « N leçons prévues sur l'année · M au 1er trimestre » ; puis la suite des semaines du calendrier, chacune avec ses leçons (numéro, titre, durée prévue), son type et son origine. Une semaine PIR ou d'évaluation affiche « Pas de nouvelle leçon ».
+- **Contenu** : choix de la classe (Form 1 à Form 5, Lower Sixth, Upper Sixth) ; pour les niveaux à branches (2.4), une deuxième rangée pour la branche ; rappel « N leçons prévues sur l'année · M au 1er trimestre » ; puis la suite des semaines du calendrier, chacune avec ses leçons (numéro, titre, durée prévue), son type et son origine. Une semaine PIR ou d'évaluation affiche « Pas de nouvelle leçon ».
 - **Maquettes** : la **logique** de `02a` (suite des leçons, une leçon peut continuer sur la semaine suivante avec la mention « suite », durée prévue de chaque leçon) et la **mise en page** de `02b` (rangée des classes, rangée des branches, lignes par semaine avec date, origine en étiquette sous la leçon).
 - **Corrections** :
   - la rangée des branches n'apparaît que pour les niveaux qui en ont (Form 4, Form 5, Lower et Upper Sixth, voir 2.4) ; Form 1, 2 et 3 n'en ont pas ;
@@ -443,8 +443,8 @@ Le modèle de la fiche refaite à part le 18 décembre 2026 (`fiche.py`, conserv
 ### 9.1 Ce qui s'ajoute aux données
 
 - `dept.calendar` : année (avec l'action « activer la nouvelle année », 2.7), trimestres (début, fin), N (semaines de cours avant évaluation), liste des semaines `{ lundi, étiquette }`.
-- `programmes` : par niveau, par branche en Sixth, liste ordonnée d'éléments `{ id, numéro, titre, type : lecon | tp | further, semaine de début, semaines prévues, durée prévue, origine : progression | ap }`.
-- `assign` : rattachement d'un enseignant à une classe, avec la **branche** en Sixth.
+- `programmes` : par niveau, par branche pour les niveaux à branches, liste ordonnée d'éléments `{ id, numéro, titre, type : lecon | tp | further, semaine de début, semaines prévues, durée prévue, origine : progression | ap }`.
+- `assign` : rattachement d'un enseignant à une classe, avec la **branche** pour les niveaux à branches.
 - Séance (`entries`) : type (cours, tp, pir, evaluation, correction, remise, autre, absence), classe, branche, **liste des id des éléments du programme** (une ou plusieurs leçons), minutes, `digital` (oui / non / non demandé), `finished` (oui / non / non demandé), raison d'absence. Les valeurs « non demandé » restent vides, jamais `true` par défaut.
 - Résultats : classe, séquence ou « trimestre », date, mode (détaillé ou total seul), effectif, ayant composé, 10 ou plus.
 
@@ -531,11 +531,11 @@ Le syllabus national et les fiches de progression de l'inspection sont déjà da
 
 ### 13.2 Questions restantes
 
-A. **« 111,9 % »** : à propos des saisies du 1er trimestre, l'AP a dit « on les garde avec un pourcentage de 111… 111,9 % ». Faut-il afficher ce chiffre tel quel jusqu'à ce que chaque enseignant confirme sa position, ou parlait-il d'autre chose ?
-B. **Cible de 70 %** : est-ce la part du programme de l'année à couvrir à la fin du 1er trimestre ? Les fiches du département prévoient moins (par exemple 16 leçons sur 42 en Form 3 au 18 décembre). Ou est-ce le taux de couverture attendu (leçons faites ÷ leçons prévues) ?
-C. **Leçons reprises de l'année d'avant** : comptent-elles dans les leçons prévues de la nouvelle année sur la fiche officielle ?
-D. **Form 4 vers Form 5** : ce qui n'est pas fini en Form 4 continue-t-il en Form 5, comme Form 3 vers Form 4 ?
-E. **Statistics and Map Reading, Fieldwork, Geography of Cameroon** : comptent-ils dans les leçons prévues de la fiche ? Aujourd'hui Rekort ne compte pas la géographie pratique ni la Geography of Cameroon (further study).
+- **A.** **« 111,9 % »** : à propos des saisies du 1er trimestre, l'AP a dit « on les garde avec un pourcentage de 111… 111,9 % ». Faut-il afficher ce chiffre tel quel jusqu'à ce que chaque enseignant confirme sa position, ou parlait-il d'autre chose ?
+- **B.** **Cible de 70 %** : est-ce la part du programme de l'année à couvrir à la fin du 1er trimestre ? Les fiches du département prévoient moins (par exemple 16 leçons sur 42 en Form 3 au 18 décembre). Ou est-ce le taux de couverture attendu (leçons faites ÷ leçons prévues) ?
+- **C.** **Leçons reprises de l'année d'avant** : comptent-elles dans les leçons prévues de la nouvelle année sur la fiche officielle ?
+- **D.** **Form 4 vers Form 5** : ce qui n'est pas fini en Form 4 continue-t-il en Form 5, comme Form 3 vers Form 4 ?
+- **E.** **Statistics and Map Reading, Fieldwork, Geography of Cameroon** : comptent-ils dans les leçons prévues de la fiche ? Aujourd'hui Rekort ne compte pas la géographie pratique ni la Geography of Cameroon (further study).
 
 ## Annexe : maquettes écartées et pourquoi
 

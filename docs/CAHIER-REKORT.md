@@ -8,7 +8,7 @@ Ce cahier est la référence unique de la refonte. En cas de conflit :
 
 1. ce cahier l'emporte sur les maquettes (images de `docs/maquettes/`) ;
 2. les règles de calcul (partie 2) l'emportent sur tout le reste ;
-3. une question de la partie 13.3 (questions restantes) ne se tranche pas dans le code : on la pose à l'AP.
+3. une question nouvelle ne se tranche pas dans le code : on la pose à l'AP et on l'ajoute à la partie 13.3.
 
 ---
 
@@ -25,7 +25,7 @@ Ce cahier est la référence unique de la refonte. En cas de conflit :
 
 **Ordre de travail prévu :**
 
-1. L'AP valide ce cahier et répond aux questions restantes (partie 13.3).
+1. L'AP valide ce cahier (fait : plus aucune question ouverte au 18 décembre 2026, partie 13).
 2. Code, écran par écran, au plus près des maquettes retenues, avec les corrections de ce cahier.
 3. Avant tout essai : sauvegarde des données (fichier), puis essai sur **une seule classe** (partie 11).
 4. Mise en ligne seulement sur le feu vert de l'AP.
@@ -103,7 +103,7 @@ Une **branche** est une partie du programme d'un niveau, avec sa propre suite de
 
 - Meteorology, Climatology, Hydrology, Geomorphology, Biogeography, Geography of Cameroon ;
 - Population Geography, Settlement Geography, Economic Activities (Economic Geography), Contemporary Environmental Issues (Environment and Development) ;
-- en Upper Sixth s'ajoutent **Statistics** et **Mapwork** (Map Reading), qui commencent à la leçon 1, et **Fieldwork** (travail sur le terrain, voir la question restante F).
+- en Upper Sixth s'ajoutent **Statistics** et **Mapwork** (Map Reading), qui commencent à la leçon 1, et **Fieldwork** (travail sur le terrain), qui compte pour **une seule leçon** dans le prévu (réponse de l'AP).
 
 Les autres branches commencent en Lower Sixth selon la fiche de progression. Une branche finie en Lower Sixth ne revient pas en Upper Sixth ; ce qui n'est pas fini continue en Upper Sixth (2.7). Une branche qui n'a pas été commencée en Lower Sixth commence à la leçon 1 en Upper Sixth (cas cité par l'AP : climatologie, hydrologie, et cette année Economic Activities dans son lycée). Le point de départ de chaque branche dépend donc de la classe et de l'année : il vient des leçons terminées, jamais d'une liste fixe dans le code.
 
@@ -549,9 +549,11 @@ Le syllabus national et les fiches de progression de l'inspection sont déjà da
 - **D.** Oui : ce qui n'est pas fini en Form 4 (Human Geography) continue en Form 5, où s'ajoutent Cameroon Geography et Mapwork (2.4, 2.7).
 - **E.** Ces branches doivent être enseignées et comptent dans le prévu. En Upper Sixth, Statistics et Mapwork commencent à la leçon 1 ; une branche non commencée en Lower Sixth commence aussi à la leçon 1 (2.4).
 
+- **F.** Le Fieldwork d'Upper Sixth compte pour une seule leçon dans le prévu (2.4).
+
 ### 13.3 Questions restantes
 
-- **F.** **Fieldwork en Upper Sixth** : compte-t-il dans le prévu comme une leçon (une seule sortie), comme plusieurs leçons, ou en heures seulement ?
+Aucune au 18 décembre 2026. Le codage attend le feu vert de l'AP.
 
 ## Annexe : maquettes écartées et pourquoi
 

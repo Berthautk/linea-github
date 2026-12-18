@@ -464,7 +464,7 @@ Le modèle de la fiche refaite à part le 18 décembre 2026 (`fiche.py`, conserv
 - Aucune saisie existante n'est effacée ni réécrite. Les anciennes séances (version 13) gardent leurs heures.
 - Les anciennes séances n'ont pas d'id d'élément du programme : elles sont rattachées par leur numéro de leçon quand c'est possible, et restent sinon « hors programme » (heures comptées, leçon non comptée).
 - **Saisies du 1er trimestre gardées** (réponse de l'AP). Comme elles ont été faites avec « terminée » coché d'avance, chaque enseignant passe une fois par l'écran « Où en êtes-vous ? » (5.15) : il voit où il devrait être d'après la fiche, indique où il est vraiment, et la fiche se corrige. Tant qu'un enseignant ne l'a pas fait, ses classes sont signalées en ambre « Position à confirmer » chez l'AP.
-- **La fiche du 1er trimestre 2026-2027 reste telle qu'elle a été déposée** : grand total des leçons 72,9 % (167 leçons faites sur 229 prévues). (chiffre confirmé par l'AP). Rekort la garde en lecture, figée ; la correction faite avec « Où en êtes-vous ? » et la règle des 70 % comptent à partir du 2e trimestre.
+- **La fiche du 1er trimestre 2026-2027 reste telle qu'elle a été déposée** : grand total des leçons 72,9 % (167 leçons faites sur 229 prévues), chiffre confirmé par l'AP. Rekort la garde en lecture, figée ; la correction faite avec « Où en êtes-vous ? » et la règle des 70 % comptent à partir du 2e trimestre.
 
 ### 9.3 Sauvegarde
 

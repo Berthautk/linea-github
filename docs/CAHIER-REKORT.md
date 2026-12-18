@@ -1,13 +1,14 @@
 # Cahier de la refonte Rekort (version 14)
 
 Rédigé le 18 décembre 2026, à la demande de l'animateur pédagogique (AP/HOD) du département.
+Mis à jour le 18 décembre 2026 avec les réponses de l'AP aux questions ouvertes (partie 13).
 Statut : **cahier validé dans son principe, code pas encore commencé.** Le codage commence seulement sur le feu vert de l'AP.
 
 Ce cahier est la référence unique de la refonte. En cas de conflit :
 
 1. ce cahier l'emporte sur les maquettes (images de `docs/maquettes/`) ;
 2. les règles de calcul (partie 2) l'emportent sur tout le reste ;
-3. une question de la partie 13 (questions ouvertes) ne se tranche pas dans le code : on la pose à l'AP.
+3. une question de la partie 13.2 (questions restantes) ne se tranche pas dans le code : on la pose à l'AP.
 
 ---
 
@@ -24,7 +25,7 @@ Ce cahier est la référence unique de la refonte. En cas de conflit :
 
 **Ordre de travail prévu :**
 
-1. L'AP valide ce cahier et répond aux questions ouvertes (partie 13).
+1. L'AP valide ce cahier et répond aux questions restantes (partie 13.2).
 2. Code, écran par écran, au plus près des maquettes retenues, avec les corrections de ce cahier.
 3. Avant tout essai : sauvegarde des données (fichier), puis essai sur **une seule classe** (partie 11).
 4. Mise en ligne seulement sur le feu vert de l'AP.
@@ -70,6 +71,7 @@ Contraintes du terrain : coupures d'électricité fréquentes, réseau instable,
 | **Leçons** | leçons du programme daté dont la dernière semaine prévue est passée (à la date demandée, ou à la fin du trimestre pour la fiche) | leçons distinctes déclarées « terminée » au moins une fois | fait ÷ prévu |
 | **Heures** | heures de l'emploi du temps sur les semaines d'école de la période (cours, PIR, évaluation), moins les jours sans cours décidés par l'AP | somme des durées saisies (cours, TP, révisions PIR, évaluation, correction, remise des copies) | fait ÷ prévu |
 
+- **Règle des heures (mots de l'AP)** : dès que l'enseignant est en classe et y mène une activité pédagogique (leçon, TP, révisions, évaluation, correction, remise des copies, briefing des élèves, autre activité), ses heures comptent. S'il n'est pas dans la salle, rien ne compte.
 - Les deux taux sont **toujours affichés séparément**. On ne fait jamais de moyenne des deux.
 - Une leçon prévue sur plusieurs semaines (« suite ») compte **une seule fois**, dans la semaine où elle doit être finie.
 - Une leçon terminée compte une seule fois, même si l'enseignant répond « terminée » à deux séances.
@@ -77,7 +79,7 @@ Contraintes du terrain : coupures d'électricité fréquentes, réseau instable,
 
 ### 2.2 Ce qui compte en heures seulement
 
-Les séances de type **Révisions PIR, Évaluation, Correction, Remise des copies** comptent leurs heures, jamais de leçon. Dans la saisie, les écrans « leçon », « digitalisée » et « leçon terminée » sont sautés pour ces types (partie 6).
+Les séances de type **Révisions PIR, Évaluation, Correction, Remise des copies, Autre activité en classe** comptent leurs heures, jamais de leçon. Dans la saisie, les écrans « leçon », « digitalisée » et « leçon terminée » sont sautés pour ces types (partie 6).
 
 La **remise des copies** peut être saisie hors de l'emploi du temps (formulaire court, maquette `05b`). Ses heures comptent dans les heures faites.
 
@@ -87,20 +89,45 @@ La **remise des copies** peut être saisie hors de l'emploi du temps (formulaire
 - **Digitalisation prévue** = leçons prévues + TP prévus (règle actuelle de Rekort, gardée).
 - **Digitalisation faite** = leçons et TP distincts qui ont eu au moins une séance déclarée « digitalisée : oui ».
 
-### 2.4 Lower et Upper Sixth : par branche
+### 2.4 Branches (parties de programme)
 
-- En Sixth, le programme, les attributions, le prévu et le fait se comptent **par branche**. La ligne de la classe sur la fiche = somme de ses branches.
-- La numérotation recommence à chaque partie dans les fiches de progression. Une leçon se repère donc par **(branche, numéro)**, jamais par son numéro seul.
+Une **branche** est une partie du programme d'un niveau, avec sa propre suite de leçons et, souvent, son propre enseignant.
+
+**Premier cycle :**
+
+- Form 1, Form 2, Form 3 : pas de branche. Toutes les classes d'un niveau ont le même programme et la même progression.
+- Form 4 : deux branches. **Human Geography** (programme de Form 4, commence en Form 4) et **Physical Geography** (suite du programme de Form 3 qui n'a pas été fini l'année d'avant, voir 2.7).
+- Form 5 : les parties déjà définies dans Rekort (`PARTS` dans `site/js/progressions.js` : Cameroon Geography et lecture de cartes, Human Geography).
+
+**Second cycle (Lower et Upper Sixth)** : chaque sous-branche du syllabus est une branche à part. Liste d'après les mots de l'AP et le syllabus déjà dans Rekort (`site/js/syllabus.js`) :
+
+- Meteorology, Climatology, Hydrology, Geomorphology, Biogeography, Geography of Cameroon ;
+- Population Geography, Settlement Geography, Economic Activities (Economic Geography), Contemporary Environmental Issues (Environment and Development) ;
+- en Upper Sixth s'ajoutent **Statistics and Map Reading** et **Fieldwork** (travail sur le terrain).
+
+Toutes les branches commencent en Lower Sixth selon la fiche de progression. Une branche finie en Lower Sixth ne revient pas en Upper Sixth ; ce qui n'est pas fini continue en Upper Sixth (2.7).
+
+Règles de calcul :
+
+- le programme, les attributions, le prévu et le fait se comptent **par branche**. La ligne de la classe sur la fiche = somme de ses branches ;
+- la numérotation recommence à chaque branche. Une leçon se repère donc par **(branche, numéro)**, jamais par son numéro seul ;
+- l'AP peut ajouter, renommer ou retirer une branche dans l'écran Programme (5.2).
 
 ### 2.5 Notes et réussite
 
-Pour chaque classe et chaque séquence (évaluation) :
+Deux façons de saisir, toutes deux sans blocage :
 
-- saisie détaillée : effectif, élèves ayant composé, élèves ayant 10 ou plus de moyenne, chacun en **filles / garçons**, le total se calcule seul et ne se modifie pas ;
-- ou saisie **total seul** : une seule valeur par ligne, sans inventer de répartition filles / garçons ;
+1. **Par séquence** (évaluation 1, évaluation 2…) : Rekort calcule le trimestre en faisant la **moyenne des séquences saisies** (somme divisée par le nombre de séquences).
+2. **Directement le trimestre** : l'enseignant qui n'a plus que les chiffres globaux du trimestre choisit « Trimestre entier » et saisit ses chiffres tels quels. Ils vont directement dans la fiche, sans calcul de moyenne.
+
+Dans les deux cas, pour chaque classe :
+
+- saisie détaillée : effectif, élèves ayant composé, élèves ayant 10 ou plus de moyenne, chacun en **filles / garçons**, le total se calcule seul ;
+- ou saisie **total seul** : effectif total, ayant composé, 10 ou plus, **sans filles / garçons**, sans rien inventer ni bloquer. Sur la fiche, les cases filles / garçons sont alors fusionnées (8.1) ;
 - **% évalués** = ayant composé ÷ effectif ; **taux de réussite** = 10 ou plus ÷ ayant composé. Ces deux valeurs se calculent seules, en lecture seule ;
-- pour le trimestre (deux séquences), la règle actuelle est gardée : **moyenne des séquences** (correction de la version 13.3, qui additionnait les deux séquences). Voir la question ouverte 6.
-- La saisie des notes ne compte aucune heure.
+- si une classe a à la fois des séquences et une saisie « Trimestre entier », la saisie « Trimestre entier » l'emporte, et l'écran le dit ;
+- **bug à ne pas refaire** : le nombre d'élèves évalués ne doit jamais sortir doublé (cas vu : l'effectif évalué sortait ×2 quand on additionnait les séquences au lieu d'en faire la moyenne, ou quand le total était compté en plus des filles et garçons). Un test automatique le vérifie ;
+- la saisie des notes ne compte aucune heure.
 
 ### 2.6 Le prévu officiel du 1er trimestre 2026-2027 (référence)
 
@@ -116,11 +143,23 @@ D'après les fiches de progression officielles du département (leçons jusqu'au
 | Lower Sixth | 77 | 46 (34 en climatologie et hydrologie, 12 en géomorphologie) |
 | Upper Sixth | 70 | 46 (18 en population, 22 en habitat, 6 en agriculture) |
 
-Chaque fiche de progression rappelle : couvrir au moins 50 % du programme au premier trimestre administratif. Ces chiffres servent à vérifier le code : une fois le programme daté saisi, Rekort doit retrouver exactement ces prévus au 18 décembre.
+Ces chiffres servent à vérifier le code : une fois le programme daté saisi, Rekort doit retrouver exactement ces prévus au 18 décembre.
+
+**Programme déjà dans Rekort.** `site/js/progressions.js` contient déjà les fiches de progression nationales de l'inspection (Forms 1 à 5 avec leur semaine prévue, et les semaines prévues du Sixth par branche), vérifiées avec le syllabus ; `site/js/syllabus.js` contient les leçons de chaque branche du Sixth ; les supports de leçons sont dans `lecons/`. Le programme daté de la refonte est **prérempli à partir de ces données**, puis l'AP le vérifie et l'ajuste aux fiches datées du département. Attention : comptées par trimestre de l'inspection, ces données donnent au 1er trimestre F1 4, F2 3, F3 12, F4 15, F5 19 leçons, et non les chiffres du tableau ci-dessus (comptés jusqu'au 18 décembre sur les fiches du département). Ce sont les fiches datées du département qui font foi ; l'écart doit être expliqué pendant l'essai.
+
+**Cible du 1er trimestre (mots de l'AP)** : « il est prévu être couvert 70 % du programme de chaque classe à la fin du premier trimestre ». Voir la question restante B.
 
 La fiche déposée le 18 décembre 2026 a été faite à part, avec ces prévus. Pour la Sixth, faute de compte fiable des leçons terminées, les leçons faites y ont été estimées au rythme des heures faites. **Cette estimation n'est pas une règle du code** : avec la nouvelle saisie, les leçons faites viennent des réponses « terminée ».
 
 ---
+
+### 2.7 Report d'une année sur l'autre
+
+- Form 1 et Form 2 finissent leur programme dans l'année.
+- Pour les autres niveaux, le programme continue souvent l'année suivante : ce qui n'est pas fini en **Form 3** continue en **Form 4** (branche Physical Geography), ce qui n'est pas fini en **Lower Sixth** continue en **Upper Sixth**. Le cas Form 4 vers Form 5 est à confirmer (question restante D).
+- Quand l'AP **active la nouvelle année** (bouton dans le Calendrier), Rekort reprend les leçons non terminées de chaque niveau et les place **au début** du programme du niveau suivant, avant les leçons de la nouvelle année. L'AP voit la liste avant de valider et peut la modifier.
+- L'année qui se termine reste consultable en lecture (fiches, séances), rien n'est effacé.
+- Les leçons reprises gardent leur titre et leur numéro d'origine, avec l'étiquette « suite de l'an dernier ». Savoir si elles comptent dans le prévu de la nouvelle année : question restante C.
 
 ## 3. Rôles et droits
 
@@ -128,6 +167,7 @@ La fiche déposée le 18 décembre 2026 a été faite à part, avec ces prévus.
 - **Seul l'AP crée le département.** Un enseignant ne crée jamais de département : il rejoint celui de l'AP par invitation (identifiant et lien envoyés par l'AP, par exemple sur WhatsApp, comme aujourd'hui).
 - L'**enseignant** voit et saisit ses propres séances et notes, voit ses classes, ses retards, ses alertes. Il ne change pas son rôle lui-même (dans Réglages, le rôle s'affiche en lecture seule).
 - L'**AP** voit tout le département, filtre par enseignant, prépare le calendrier, les programmes, les classes, les emplois du temps et les attributions, et produit la fiche. L'AP est aussi enseignant : le sélecteur « Enseignant / Espace AP » (version 13.6) est gardé.
+- L'année 2026-2027 est l'année de test du département de géographie ; l'année suivante, d'autres départements de l'établissement doivent pouvoir avoir chacun leur AP et leur espace, sans se voir entre eux. Le code ne doit rien supposer de propre à la géographie (matière, branches et programmes viennent des données).
 - Les droits sont vérifiés **par le serveur**, pas seulement cachés à l'écran (voir `easyprof6/SECURITE.md`).
 
 ---
@@ -184,6 +224,7 @@ Légende : 📱 pensé téléphone, 💻 pensé ordinateur (et utilisable sur t�
 | 12 | Alertes | AP et enseignant | 📱 | `12-alertes.png` |
 | 13 | Menu Plus | AP et enseignant | 📱 | `13-menu-plus.png` |
 | 14 | Réglages et sauvegarde | tous | 📱 | `14-reglages-et-sauvegarde.png` |
+| 15 | Où en êtes-vous ? (une fois) | enseignant | 📱 | aucune (voir 5.15) |
 
 Les noms, chiffres et visages des maquettes sont des exemples inventés. Dans l'app, on affiche les vraies données et **aucune photo de personne**.
 
@@ -200,7 +241,7 @@ Livre ouvert, barres de progression et coche ambre (maquette `00`). Icônes de l
   - quand le réglage vaut N, la semaine PIR vient **après N semaines de cours**, puis la semaine d'évaluation (la maquette met le PIR après 4 semaines alors que le réglage dit 5) ;
   - les semaines de congés ne comptent pas dans le cycle : après un congé, le compte des semaines de cours reprend où il s'était arrêté ;
   - aucune semaine ne manque entre deux dates (une ancienne maquette sautait du 21 novembre au 22 décembre) ;
-  - les dates de la maquette sont des exemples : l'AP saisit les vraies (question ouverte 4).
+  - les dates de la maquette sont des exemples : l'AP saisit les vraies dates de l'année.
 - **Version ordinateur** : les trois trimestres côte à côte ou en colonnes, toutes les semaines visibles sans défiler, modification au clic.
 - Détails dans la partie 7.
 
@@ -210,18 +251,19 @@ Livre ouvert, barres de progression et coche ambre (maquette `00`). Icônes de l
 - **Contenu** : choix de la classe (Form 1 à Form 5, Lower Sixth, Upper Sixth) ; en Sixth seulement, une deuxième rangée pour la branche ; rappel « N leçons prévues sur l'année · M au 1er trimestre » ; puis la suite des semaines du calendrier, chacune avec ses leçons (numéro, titre, durée prévue), son type et son origine. Une semaine PIR ou d'évaluation affiche « Pas de nouvelle leçon ».
 - **Maquettes** : la **logique** de `02a` (suite des leçons, une leçon peut continuer sur la semaine suivante avec la mention « suite », durée prévue de chaque leçon) et la **mise en page** de `02b` (rangée des classes, rangée des branches, lignes par semaine avec date, origine en étiquette sous la leçon).
 - **Corrections** :
-  - **Form 1 à Form 5 n'ont pas de branches** : la rangée des branches n'apparaît qu'en Lower et Upper Sixth ;
-  - branches proposées par défaut, modifiables par l'AP : Lower Sixth : climatologie, hydrologie, géomorphologie, statistiques et lecture de cartes ; Upper Sixth : population, habitat, agriculture (question ouverte 1) ;
+  - la rangée des branches n'apparaît que pour les niveaux qui en ont (Form 4, Form 5, Lower et Upper Sixth, voir 2.4) ; Form 1, 2 et 3 n'en ont pas ;
+  - le programme est **prérempli** à partir de `progressions.js` et `syllabus.js` (2.6) ; l'AP vérifie et ajuste ;
+  - les leçons reprises de l'année d'avant (2.7) apparaissent en tête, avec l'étiquette « suite de l'an dernier » ;
   - le rappel du haut doit dire le vrai nombre (Form 3 : 42 leçons sur l'année, 16 au 1er trimestre ; une maquette disait « 16 leçons sur l'année ») ;
   - l'origine « Fiche de progression » ou « Ajoutée par l'AP » est choisie à chaque ajout, sans valeur par défaut ;
-  - le programme est saisi **par niveau** (Form 3) et vaut pour toutes ses classes (Form 3 A, Form 3 B), sauf décision contraire (question ouverte 8).
+  - le programme est saisi **par niveau** et vaut pour toutes ses classes : même programme et même progression (réponse de l'AP).
 - **Version ordinateur** : tableau large, une ligne par leçon (semaine, numéro, titre, type, durée, origine), modification directe dans les cases, collage depuis Word ou Excel (4.3), déplacer une leçon d'une semaine à l'autre.
 
 ### 5.2c Ajouter ou modifier une leçon (AP)
 
-- **Contenu** : classe, branche (Sixth seulement), titre, type (Leçon, TP, Further study), semaine, durée prévue, origine.
+- **Contenu** : classe, branche (niveaux à branches seulement), titre, type (Leçon, TP, Further study), semaine, durée prévue, origine.
 - **Maquette** : `02c`.
-- **Corrections** : le champ Branche n'apparaît **pas** pour Form 1 à Form 5 (la maquette l'affiche pour Form 3 avec « Arts ») ; aucun champ n'est prérempli sauf la classe d'où l'on vient ; boutons Enregistrer (principal) et Annuler (secondaire, pas un gros bouton gris pleine largeur).
+- **Corrections** : la maquette affiche une branche « Arts » pour Form 3, à retirer ; le champ Branche n'apparaît que pour les niveaux à branches ; aucun champ n'est prérempli sauf la classe d'où l'on vient ; boutons Enregistrer (principal) et Annuler (secondaire, pas un gros bouton gris pleine largeur).
 
 ### 5.3 Classes, effectifs et emplois du temps (AP)
 
@@ -233,9 +275,9 @@ Livre ouvert, barres de progression et coche ambre (maquette `00`). Icônes de l
 ### 5.3b Attributions (AP)
 
 - **But** : dire qui enseigne quoi.
-- **Contenu** : une ligne par classe ; premier cycle : un ou plusieurs enseignants par classe ; Lower et Upper Sixth : un ou plusieurs enseignants **par branche**. Une branche ou une classe sans enseignant est signalée en ambre « Non attribuée ».
+- **Contenu** : une ligne par classe ; niveaux sans branche : un ou plusieurs enseignants par classe ; niveaux à branches (2.4) : un ou plusieurs enseignants **par branche**. Une branche ou une classe sans enseignant est signalée en ambre « Non attribuée ».
 - **Maquette** : aucune retenue. Écran simple, en tableau sur ordinateur (classes en lignes, branches en sous-lignes, enseignants en étiquettes).
-- Lien avec l'emploi du temps : un créneau d'emploi du temps rattache déjà l'enseignant à la classe (règle de la version 13.3.1, gardée) ; en Sixth, l'attribution précise en plus la branche.
+- Lien avec l'emploi du temps : un créneau d'emploi du temps rattache déjà l'enseignant à la classe (règle de la version 13.3.1, gardée) ; pour un niveau à branches, l'attribution précise en plus la branche.
 
 ### 5.4 Aujourd'hui (enseignant)
 
@@ -245,6 +287,7 @@ Livre ouvert, barres de progression et coche ambre (maquette `00`). Icônes de l
 - **Corrections** :
   - pendant une semaine de révisions ou d'évaluation, le bouton « Saisir cette séance » **reste actif** (une ancienne maquette le grisait) : la séance compte des heures ;
   - une leçon non terminée la dernière fois est affichée comme leçon prévue de la séance, avec l'étiquette « Leçon non terminée » ;
+  - les semaines de révisions et d'évaluation sont **affichées clairement chez tous les enseignants** (bandeau de couleur en haut de l'écran et sur chaque carte), pour que personne ne se trompe ;
   - le compteur du haut correspond exactement aux cartes affichées ;
   - pas de photo de profil.
 
@@ -274,7 +317,7 @@ Voir la partie 6 (déroulé complet). Maquette : `05`.
 
 ### 5.7 Résultats d'une évaluation (enseignant)
 
-- **Contenu** : classe, séquence, date ; interrupteur « Je n'ai que le total » ; saisie détaillée filles / garçons (effectif, ayant composé, 10 ou plus), totaux calculés ; % évalués et taux de réussite calculés ; « Enregistrer les résultats » ; mention « Cette saisie ne compte pas d'heures ».
+- **Contenu** : classe, séquence (Évaluation 1, Évaluation 2… ou « Trimestre entier », voir 2.5), date ; interrupteur « Je n'ai que le total » ; saisie détaillée filles / garçons (effectif, ayant composé, 10 ou plus), totaux calculés ; % évalués et taux de réussite calculés ; « Enregistrer les résultats » ; mention « Cette saisie ne compte pas d'heures ».
 - **Maquette** : `07`.
 - **Corrections** : en mode « total seul », le tableau filles / garçons est **remplacé** par une colonne Total (les deux blocs ne s'affichent pas ensemble comme sur la maquette) ; tous les champs commencent vides ; contrôles : ayant composé ≤ effectif, 10 ou plus ≤ ayant composé.
 
@@ -328,25 +371,35 @@ Aucune maquette n'est juste ; `11` sert seulement de base visuelle.
 
 ---
 
+### 5.15 Où en êtes-vous ? (enseignant, une fois après la mise à jour)
+
+- **But** : remettre la fiche juste sans effacer les saisies du 1er trimestre (9.2).
+- **Contenu** : à la première ouverture après la mise à jour, pour chaque classe (et branche) de l'enseignant : « D'après la fiche de progression, vous devriez être à la leçon N : titre ». Puis la question « Quelle est la dernière leçon que vous avez terminée dans cette classe ? » avec la liste des leçons du programme. Rien n'est choisi d'avance.
+- **Effet** : toutes les leçons jusqu'à celle choisie comptent comme terminées, les suivantes comme non terminées. Les heures déjà saisies ne changent pas. La fiche se corrige d'elle-même.
+- L'enseignant peut revenir à cet écran plus tard depuis Mes classes, et l'AP voit qui l'a fait.
+- **Maquette** : aucune, écran simple sur le modèle des étapes de la saisie.
+
 ## 6. Saisie d'une séance, pas à pas
 
 Écran par-dessus Aujourd'hui, barre de progression « Étape X sur Y », boutons Retour et Suivant. **Suivant est grisé tant que l'étape n'a pas de réponse.** Aucune réponse n'est choisie d'avance, même pas « Oui ».
 
 | Étape | Question | Réponses | Pour quels types |
 |---|---|---|---|
-| 1 | La séance a-t-elle eu lieu ? | Oui · Non (puis raison : absence de l'enseignant, jour férié, coupure d'électricité, autre) | toutes |
-| 2 | Type de séance | Cours · TP · Révisions PIR · Évaluation · Correction · Remise des copies | si Oui |
-| 3 | Leçon | « Leçon prévue : … » avec « C'est bien celle-ci » ou « Choisir une autre leçon » | Cours, TP |
+| 1 | Étiez-vous en classe avec les élèves ? | Oui · Non (puis raison, pour information) | toutes |
+| 2 | Qu'avez-vous fait ? | Cours · TP · Révisions PIR · Évaluation · Correction · Remise des copies · Autre activité en classe (à préciser en quelques mots) | si Oui |
+| 3 | Leçon | « Leçon prévue : … » avec « C'est bien celle-ci » ou « Choisir une autre leçon », et « J'ai fait plus d'une leçon » pour en choisir plusieurs | Cours, TP |
 | 4 | Durée | 1 h · 2 h · 3 h · 4 h · autre durée | toutes si Oui |
 | 5 | Séance digitalisée ? | Oui · Non | Cours, TP |
-| 6 | La leçon est-elle terminée ? | « Oui, terminée » · « Non, elle continue » (« Elle reviendra la prochaine fois, seules les heures sont comptées ») | Cours, TP |
+| 6 | La leçon est-elle terminée ? (une question par leçon choisie) | « Oui, terminée » · « Non, elle continue » (« Elle reviendra la prochaine fois, seules les heures sont comptées ») | Cours, TP |
 | 7 | Récapitulatif | chaque réponse avec « Modifier », effet de la séance, Enregistrer | toutes |
 
-- Si la séance n'a pas eu lieu : raison, puis récapitulatif (0 heure faite). Quelles raisons retirent ces heures des heures dues : question ouverte 3.
-- Pour Révisions PIR, Évaluation, Correction, Remise des copies : étapes 3, 5 et 6 sautées ; le compteur devient « Étape X sur 4 ».
+- Si l'enseignant n'était pas en classe : raison (pour information), puis récapitulatif. Aucune heure n'est faite, et les heures restent dues (sauf jour sans cours décidé par l'AP dans le Calendrier).
+- Pour Révisions PIR, Évaluation, Correction, Remise des copies, Autre activité en classe : étapes 3, 5 et 6 sautées ; le compteur devient « Étape X sur 4 ».
 - La leçon proposée à l'étape 3 est, dans l'ordre : la leçon non terminée de la dernière séance de cette classe (et branche), sinon la leçon prévue cette semaine par le programme daté. Elle est **proposée**, jamais validée sans un toucher.
 - **Le récapitulatif reflète les réponses** : « +2 h · Leçons terminées : +1 » si l'étape 6 vaut Oui, « +2 h · Leçons terminées : inchangé » si elle vaut Non (la maquette affiche « inchangé » dans les deux cas : à corriger).
 - Après Enregistrer : retour à Aujourd'hui, carte marquée « Séance saisie », petit message « Enregistré sur ce téléphone » (ou « sera envoyé plus tard » hors ligne).
+- **Plusieurs leçons dans une séance** : si l'enseignant en retard fait deux leçons en deux heures, il les choisit toutes les deux à l'étape 3 ; l'étape 6 pose la question « terminée ? » pour chacune ; la durée compte une seule fois.
+- **Tous les types restent proposés chaque semaine**, quelle que soit l'étiquette de la semaine dans le calendrier. Si l'évaluation prévue est repoussée par l'administration, l'enseignant saisit ce qu'il a vraiment fait la semaine prévue (cours, révisions, TP…) et choisit « Évaluation » la semaine où elle a vraiment lieu.
 - Doublon : si une séance existe déjà pour ce créneau, Rekort le dit avant d'enregistrer et propose de la corriger.
 
 ---
@@ -357,6 +410,7 @@ Aucune maquette n'est juste ; `11` sert seulement de base visuelle.
 - L'AP règle N = nombre de semaines de cours avant chaque évaluation. Rekort propose alors le cycle : N semaines de **Cours**, 1 semaine de **Révisions PIR**, 1 semaine d'**Évaluation harmonisée**, et ainsi de suite.
 - L'AP place les **Congés** ; ils ne comptent pas dans le cycle et ne comptent aucune heure due.
 - L'AP peut changer l'étiquette de n'importe quelle semaine. Un changement ne déplace pas tout seul les leçons du programme ; Rekort signale les leçons qui tombent dans une semaine sans cours et propose de les décaler.
+- **Évaluation repoussée** : quand l'administration repousse l'évaluation d'une semaine, l'AP déplace l'étiquette « Évaluation harmonisée » dans le calendrier, et tous les enseignants voient le changement. Même si l'AP ne l'a pas fait, l'enseignant peut toujours saisir ce qu'il a vraiment fait (6). Le nombre de semaines de cours avant chaque évaluation est le même toute l'année (réponse de l'AP).
 - Les **jours sans cours** d'une semaine (fête, examen) restent possibles comme aujourd'hui et retirent leurs heures des heures dues.
 - Couleurs : Cours vert, Révisions PIR orange #F2A81D, Évaluation bleu, Congés gris.
 
@@ -388,17 +442,17 @@ Le modèle de la fiche refaite à part le 18 décembre 2026 (`fiche.py`, conserv
 
 ### 9.1 Ce qui s'ajoute aux données
 
-- `dept.calendar` : année, trimestres (début, fin), N (semaines de cours avant évaluation), liste des semaines `{ lundi, étiquette }`.
+- `dept.calendar` : année (avec l'action « activer la nouvelle année », 2.7), trimestres (début, fin), N (semaines de cours avant évaluation), liste des semaines `{ lundi, étiquette }`.
 - `programmes` : par niveau, par branche en Sixth, liste ordonnée d'éléments `{ id, numéro, titre, type : lecon | tp | further, semaine de début, semaines prévues, durée prévue, origine : progression | ap }`.
 - `assign` : rattachement d'un enseignant à une classe, avec la **branche** en Sixth.
-- Séance (`entries`) : type (cours, tp, pir, evaluation, correction, remise, absence), classe, branche, **id de l'élément du programme**, minutes, `digital` (oui / non / non demandé), `finished` (oui / non / non demandé), raison d'absence. Les valeurs « non demandé » restent vides, jamais `true` par défaut.
-- Résultats : classe, séquence, date, mode (détaillé ou total seul), effectif, ayant composé, 10 ou plus.
+- Séance (`entries`) : type (cours, tp, pir, evaluation, correction, remise, autre, absence), classe, branche, **liste des id des éléments du programme** (une ou plusieurs leçons), minutes, `digital` (oui / non / non demandé), `finished` (oui / non / non demandé), raison d'absence. Les valeurs « non demandé » restent vides, jamais `true` par défaut.
+- Résultats : classe, séquence ou « trimestre », date, mode (détaillé ou total seul), effectif, ayant composé, 10 ou plus.
 
 ### 9.2 Reprise de l'existant
 
 - Aucune saisie existante n'est effacée ni réécrite. Les anciennes séances (version 13) gardent leurs heures.
 - Les anciennes séances n'ont pas d'id d'élément du programme : elles sont rattachées par leur numéro de leçon quand c'est possible, et restent sinon « hors programme » (heures comptées, leçon non comptée).
-- Ce qu'on fait des leçons « terminées » du 1er trimestre, saisies avec l'ancien défaut : question ouverte 5.
+- **Saisies du 1er trimestre gardées** (réponse de l'AP). Comme elles ont été faites avec « terminée » coché d'avance, chaque enseignant passe une fois par l'écran « Où en êtes-vous ? » (5.15) : il voit où il devrait être d'après la fiche, indique où il est vraiment, et la fiche se corrige. Tant qu'un enseignant ne l'a pas fait, ses classes sont signalées en ambre « Position à confirmer » chez l'AP. Sens exact de sa remarque sur 111,9 % : question restante A.
 
 ### 9.3 Sauvegarde
 
@@ -438,6 +492,9 @@ Grands boutons faciles à toucher, une police sans empattement lisible sur petit
    - la semaine de révisions ajoute des heures et aucune leçon ;
    - la séance hors ligne arrive bien sur le serveur au retour du réseau ;
    - la ligne de la classe sur la fiche correspond au calcul fait à la main ;
+   - une séance avec deux leçons compte bien deux leçons et une seule durée ;
+   - une saisie de résultats « Trimestre entier » en total seul passe sans blocage, et le nombre d'évalués n'est jamais doublé ;
+   - l'écran « Où en êtes-vous ? » corrige la ligne de la classe sur la fiche ;
    - l'écran en anglais dit « HOD », pas « AP ».
 6. Les autres classes et enseignants continuent à travailler normalement pendant l'essai.
 7. En cas de problème : restauration de la sauvegarde.
@@ -452,24 +509,33 @@ Grands boutons faciles à toucher, une police sans empattement lisible sur petit
   - manifeste complet (id, icônes dont maskable, captures d'écran, catégorie « education ») ;
   - une page « Politique de confidentialité » publique (exigée par le Play Store) ;
   - réponses au formulaire « Sécurité des données » (quelles données, où elles vont).
-- **Conditions de Google** : un compte développeur Google Play coûte 25 dollars une seule fois, payables par carte bancaire ; un compte personnel récent doit faire tester l'app par au moins 12 testeurs pendant 14 jours avant de pouvoir la publier. Voir la question ouverte 7.
+- **Quand (réponse de l'AP)** : pas cette année. 2026-2027 est l'année de test ; l'an prochain, extension à d'autres départements ; la demande au Play Store vient seulement quand l'app sera stable pour tout le monde, avec l'achat d'un nom de domaine à ce moment-là.
+- **Conditions de Google** : un compte développeur Google Play coûte 25 dollars une seule fois, payables par carte bancaire ; un compte personnel récent doit faire tester l'app par au moins 12 testeurs pendant 14 jours avant de pouvoir la publier.
 
 ---
 
-## 13. Questions ouvertes pour l'AP
+## 13. Questions à l'AP
 
-À trancher avant ou pendant le code. Tant qu'une question n'a pas de réponse, le code ne la tranche pas tout seul.
+### 13.1 Réponses reçues le 18 décembre 2026 (déjà reportées dans ce cahier)
 
-1. **Branches de la Sixth.** Lower Sixth : climatologie et hydrologie sont-elles deux branches, ou une seule comme dans la fiche de progression (leçons 1 à 34 ensemble) ? Où va la météorologie ? Upper Sixth : population, habitat, agriculture, et faut-il d'autres branches pour les trimestres suivants (activités économiques, environnement, géographie pratique) ?
-2. **Statistiques et lecture de cartes.** Elles manquent dans les fiches de progression. À quelles semaines les placer, et comptent-elles dans les leçons prévues de la fiche officielle ? (Il faudra le programme national pour les saisir.)
-3. **Séance qui n'a pas eu lieu.** Quelles raisons retirent ces heures des heures dues (jour férié, coupure d'électricité, absence de l'enseignant, autre), et lesquelles restent des heures dues non faites ?
-4. **Calendrier 2026-2027.** Dates exactes des trois trimestres et des congés, et nombre de semaines de cours avant chaque évaluation : le même toute l'année, ou différent selon le trimestre ?
-5. **Données du 1er trimestre déjà dans Rekort**, saisies avec « terminée » coché par défaut : les garder telles quelles, ou remplacer les leçons faites par les chiffres de la fiche déposée le 18 décembre ?
-6. **Élèves évalués sur le trimestre** : moyenne des deux séquences (règle actuelle), ou seulement la dernière séquence ?
-7. **Play Store** : les 25 dollars de Google se paient seulement par carte bancaire. Qui les paie, ou faut-il rester sur l'installation depuis le site (gratuite, déjà possible) ?
-8. **Programme par niveau ou par classe** : Form 3 A et Form 3 B suivent-elles toujours le même programme daté, ou une classe peut-elle avoir son propre rythme ?
+1. **Branches** : chaque sous-branche est séparée ; Statistics and Map Reading et Fieldwork s'ajoutent en Upper Sixth ; une branche finie en Lower Sixth ne revient pas, le reste continue (2.4, 2.7). Form 4 : Human Geography et Physical Geography, suite du Form 3.
+2. **Statistiques et lecture de cartes** : c'est une branche de l'Upper Sixth (2.4). La fiche statistique est active dès le premier jour de l'année.
+3. **Séance tenue ou non** : en classe avec une activité pédagogique, les heures comptent ; hors de la salle, rien (2.1, 6).
+4. **Calendrier** : mêmes semaines de cours avant chaque évaluation toute l'année ; une évaluation repoussée se règle par la vraie semaine choisie par l'enseignant ; révisions et évaluations bien visibles chez tous (7, 5.4).
+5. **Saisies du 1er trimestre** : on les garde ; chaque enseignant confirme où il en est (5.15, 9.2) ; possibilité de saisir deux leçons dans une séance (6).
+6. **Résultats** : par séquence (moyenne) ou directement le trimestre en total seul, sans blocage ; plus jamais d'évalués doublés (2.5).
+7. **Play Store** : plus tard, après l'année de test et l'extension à d'autres départements (12).
+8. **Programme** : même programme et même progression pour toutes les classes d'un niveau (5.2).
 
----
+Le syllabus national et les fiches de progression de l'inspection sont déjà dans le dépôt (2.6).
+
+### 13.2 Questions restantes
+
+A. **« 111,9 % »** : à propos des saisies du 1er trimestre, l'AP a dit « on les garde avec un pourcentage de 111… 111,9 % ». Faut-il afficher ce chiffre tel quel jusqu'à ce que chaque enseignant confirme sa position, ou parlait-il d'autre chose ?
+B. **Cible de 70 %** : est-ce la part du programme de l'année à couvrir à la fin du 1er trimestre ? Les fiches du département prévoient moins (par exemple 16 leçons sur 42 en Form 3 au 18 décembre). Ou est-ce le taux de couverture attendu (leçons faites ÷ leçons prévues) ?
+C. **Leçons reprises de l'année d'avant** : comptent-elles dans les leçons prévues de la nouvelle année sur la fiche officielle ?
+D. **Form 4 vers Form 5** : ce qui n'est pas fini en Form 4 continue-t-il en Form 5, comme Form 3 vers Form 4 ?
+E. **Statistics and Map Reading, Fieldwork, Geography of Cameroon** : comptent-ils dans les leçons prévues de la fiche ? Aujourd'hui Rekort ne compte pas la géographie pratique ni la Geography of Cameroon (further study).
 
 ## Annexe : maquettes écartées et pourquoi
 

@@ -548,7 +548,6 @@ Le syllabus national et les fiches de progression de l'inspection sont déjà da
 - **C.** Les leçons reprises comptent dans le prévu de la nouvelle année, avec la cible de 70 % (2.6, 2.7).
 - **D.** Oui : ce qui n'est pas fini en Form 4 (Human Geography) continue en Form 5, où s'ajoutent Cameroon Geography et Mapwork (2.4, 2.7).
 - **E.** Ces branches doivent être enseignées et comptent dans le prévu. En Upper Sixth, Statistics et Mapwork commencent à la leçon 1 ; une branche non commencée en Lower Sixth commence aussi à la leçon 1 (2.4).
-
 - **F.** Le Fieldwork d'Upper Sixth compte pour une seule leçon dans le prévu (2.4).
 
 ### 13.3 Questions restantes

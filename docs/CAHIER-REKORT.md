@@ -1,14 +1,14 @@
 # Cahier de la refonte Rekort (version 14)
 
 Rédigé le 18 décembre 2026, à la demande de l'animateur pédagogique (AP/HOD) du département.
-Mis à jour le 18 décembre 2026 avec les réponses de l'AP aux questions ouvertes (partie 13).
+Mis à jour le 18 décembre 2026 avec les réponses de l'AP aux questions ouvertes (partie 13), puis avec ses réponses aux questions de suivi (règle des 70 %, report d'une année sur l'autre).
 Statut : **cahier validé dans son principe, code pas encore commencé.** Le codage commence seulement sur le feu vert de l'AP.
 
 Ce cahier est la référence unique de la refonte. En cas de conflit :
 
 1. ce cahier l'emporte sur les maquettes (images de `docs/maquettes/`) ;
 2. les règles de calcul (partie 2) l'emportent sur tout le reste ;
-3. une question de la partie 13.2 (questions restantes) ne se tranche pas dans le code : on la pose à l'AP.
+3. une question de la partie 13.3 (questions restantes) ne se tranche pas dans le code : on la pose à l'AP.
 
 ---
 
@@ -19,13 +19,13 @@ Ce cahier est la référence unique de la refonte. En cas de conflit :
 - **Rien n'est coché d'avance.** Aucune réponse qui compte dans la fiche statistique (présence, type de séance, leçon, durée, digitalisée, leçon terminée, origine d'une leçon, rôle, langue) n'a de valeur par défaut. Le bouton « Suivant » reste grisé tant que la personne n'a pas choisi. C'est un choix par défaut (« leçon terminée » coché) qui a faussé tout le 1er trimestre 2026-2027.
 - **Une question par écran** dans la saisie d'une séance, avec Retour et Suivant.
 - **Les heures et les leçons sont deux compteurs séparés.** Une séance fait toujours monter les heures. Elle ne fait monter les leçons que si la personne répond « Oui, terminée ».
-- **Le prévu vient du programme daté** saisi par l'AP d'après les fiches de progression officielles, jamais d'un calcul « programme de l'année × part des heures ».
+- **Le prévu vient du programme daté**, construit selon la règle de l'AP : 70 % des leçons à couvrir dans l'année tombent au 1er trimestre, le reste au 2e (2.6). Jamais d'un calcul « programme de l'année × part des heures ».
 - **Les données des autres enseignants doivent continuer à marcher** à chaque version : pas de migration qui efface ou réécrit des saisies.
 - **Services gratuits uniquement** : rien qui exige une carte bancaire (pas de Firebase Blaze, pas d'offre payante).
 
 **Ordre de travail prévu :**
 
-1. L'AP valide ce cahier et répond aux questions restantes (partie 13.2).
+1. L'AP valide ce cahier et répond aux questions restantes (partie 13.3).
 2. Code, écran par écran, au plus près des maquettes retenues, avec les corrections de ce cahier.
 3. Avant tout essai : sauvegarde des données (fichier), puis essai sur **une seule classe** (partie 11).
 4. Mise en ligne seulement sur le feu vert de l'AP.
@@ -54,7 +54,7 @@ Contraintes du terrain : coupures d'électricité fréquentes, réseau instable,
 
 **Ce que la refonte change :**
 
-1. L'AP saisit en début d'année le **calendrier** (semaines de cours, révisions PIR, évaluations harmonisées, congés) et le **programme daté** de chaque classe, semaine par semaine, d'après la fiche de progression.
+1. L'AP saisit en début d'année le **calendrier** (semaines de cours, révisions PIR, évaluations harmonisées, congés) et le **programme daté** de chaque classe, semaine par semaine, avec la règle des 70 % (2.6).
 2. L'AP **attribue** chaque classe, et en Lower et Upper Sixth chaque branche, à un ou plusieurs enseignants.
 3. L'enseignant voit chaque jour la **leçon prévue** et saisit sa séance **écran par écran**, sans rien de coché d'avance.
 4. Une leçon non terminée revient à la séance suivante : seules les heures avancent. Le retard est visible par l'enseignant et par l'AP.
@@ -97,15 +97,15 @@ Une **branche** est une partie du programme d'un niveau, avec sa propre suite de
 
 - Form 1, Form 2, Form 3 : pas de branche. Toutes les classes d'un niveau ont le même programme et la même progression.
 - Form 4 : deux branches. **Human Geography** (programme de Form 4, commence en Form 4) et **Physical Geography** (suite du programme de Form 3 qui n'a pas été fini l'année d'avant, voir 2.7).
-- Form 5 : les parties déjà définies dans Rekort (`PARTS` dans `site/js/progressions.js` : Cameroon Geography et lecture de cartes, Human Geography).
+- Form 5 : **Human Geography** (suite de ce qui n'est pas fini en Form 4), **Cameroon Geography** et **Mapwork** (lecture de cartes). Les deux dernières comptent dans le prévu comme les autres. Rekort a déjà ces parties dans `PARTS` (`site/js/progressions.js`).
 
 **Second cycle (Lower et Upper Sixth)** : chaque sous-branche du syllabus est une branche à part. Liste d'après les mots de l'AP et le syllabus déjà dans Rekort (`site/js/syllabus.js`) :
 
 - Meteorology, Climatology, Hydrology, Geomorphology, Biogeography, Geography of Cameroon ;
 - Population Geography, Settlement Geography, Economic Activities (Economic Geography), Contemporary Environmental Issues (Environment and Development) ;
-- en Upper Sixth s'ajoutent **Statistics and Map Reading** et **Fieldwork** (travail sur le terrain).
+- en Upper Sixth s'ajoutent **Statistics** et **Mapwork** (Map Reading), qui commencent à la leçon 1, et **Fieldwork** (travail sur le terrain, voir la question restante F).
 
-Toutes les branches commencent en Lower Sixth selon la fiche de progression. Une branche finie en Lower Sixth ne revient pas en Upper Sixth ; ce qui n'est pas fini continue en Upper Sixth (2.7).
+Les autres branches commencent en Lower Sixth selon la fiche de progression. Une branche finie en Lower Sixth ne revient pas en Upper Sixth ; ce qui n'est pas fini continue en Upper Sixth (2.7). Une branche qui n'a pas été commencée en Lower Sixth commence à la leçon 1 en Upper Sixth (cas cité par l'AP : climatologie, hydrologie, et cette année Economic Activities dans son lycée). Le point de départ de chaque branche dépend donc de la classe et de l'année : il vient des leçons terminées, jamais d'une liste fixe dans le code.
 
 Règles de calcul :
 
@@ -129,25 +129,36 @@ Dans les deux cas, pour chaque classe :
 - **bug à ne pas refaire** : le nombre d'élèves évalués ne doit jamais sortir doublé (cas vu : l'effectif évalué sortait ×2 quand on additionnait les séquences au lieu d'en faire la moyenne, ou quand le total était compté en plus des filles et garçons). Un test automatique le vérifie ;
 - la saisie des notes ne compte aucune heure.
 
-### 2.6 Le prévu officiel du 1er trimestre 2026-2027 (référence)
+### 2.6 Le prévu : règle des 70 %
 
-D'après les fiches de progression officielles du département (leçons jusqu'au 18 décembre 2026) :
+**Règle de l'AP (18 décembre 2026)** : pour chaque niveau, et pour chaque branche des niveaux à branches :
 
-| Niveau | Leçons sur l'année | Leçons prévues au 1er trimestre |
-|---|---|---|
-| Form 1 | 13 | 5 |
-| Form 2 | 8 | 4 |
-| Form 3 | 42 | 16 |
-| Form 4 | 46 | 17 |
-| Form 5 | 53 | 24 |
-| Lower Sixth | 77 | 46 (34 en climatologie et hydrologie, 12 en géomorphologie) |
-| Upper Sixth | 70 | 46 (18 en population, 22 en habitat, 6 en agriculture) |
+1. **Leçons à couvrir dans l'année** = les leçons de la branche qui ne sont pas encore terminées au début de l'année. Pour une branche qui commence (Form 1, Form 2, Form 3, Human Geography en Form 4, Statistics en Upper Sixth…), c'est toute la branche. Pour une branche qui continue (Physical Geography en Form 4, Human Geography en Form 5, branches du Lower Sixth en Upper Sixth), c'est ce qui reste (2.7).
+2. **Prévu à la fin du 1er trimestre** = 70 % des leçons à couvrir, arrondi à l'entier le plus proche. Exemple de l'AP : 9 leçons dans l'année, 70 % de 9 = 6,3, donc 6 leçons prévues au 1er trimestre.
+3. **Prévu à la fin du 2e trimestre** = toutes les leçons à couvrir (le reste, 30 %, s'étale au 2e trimestre).
+4. **3e trimestre** : environ deux semaines, aucune nouvelle leçon prévue.
 
-Ces chiffres servent à vérifier le code : une fois le programme daté saisi, Rekort doit retrouver exactement ces prévus au 18 décembre.
+Exemple de l'AP : en Form 3 (42 leçons), un enseignant qui a terminé 22 leçons laisse 20 leçons. L'année suivante, la Form 3 repart à la leçon 1, et la Form 4 a 20 leçons de Physical Geography à couvrir : 70 % de 20 = 14 au 1er trimestre, 6 au 2e. Dans la même Form 4, Human Geography commence à la leçon 1 avec sa propre cible de 70 %.
 
-**Programme déjà dans Rekort.** `site/js/progressions.js` contient déjà les fiches de progression nationales de l'inspection (Forms 1 à 5 avec leur semaine prévue, et les semaines prévues du Sixth par branche), vérifiées avec le syllabus ; `site/js/syllabus.js` contient les leçons de chaque branche du Sixth ; les supports de leçons sont dans `lecons/`. Le programme daté de la refonte est **prérempli à partir de ces données**, puis l'AP le vérifie et l'ajuste aux fiches datées du département. Attention : comptées par trimestre de l'inspection, ces données donnent au 1er trimestre F1 4, F2 3, F3 12, F4 15, F5 19 leçons, et non les chiffres du tableau ci-dessus (comptés jusqu'au 18 décembre sur les fiches du département). Ce sont les fiches datées du département qui font foi ; l'écart doit être expliqué pendant l'essai.
+Le taux de 70 % est un réglage du département (Réglages du département, 5.13), à 70 par défaut selon la règle de l'AP.
 
-**Cible du 1er trimestre (mots de l'AP)** : « il est prévu être couvert 70 % du programme de chaque classe à la fin du premier trimestre ». Voir la question restante B.
+**Programme daté.** Pour que l'enseignant voie chaque semaine la leçon prévue, Rekort préremplit le programme daté (5.2) : 70 % des leçons à couvrir réparties sur les semaines de cours du 1er trimestre, le reste sur celles du 2e. L'AP peut déplacer des leçons ; Rekort signale quand le 1er trimestre n'en contient plus 70 %. Le prévu de la fiche à une date = les leçons du programme daté dont la semaine est passée.
+
+**Programme déjà dans Rekort.** `site/js/progressions.js` contient déjà les fiches de progression nationales de l'inspection (Forms 1 à 5, et les semaines prévues du Sixth par branche), vérifiées avec le syllabus ; `site/js/syllabus.js` contient les leçons de chaque branche du Sixth ; les supports de leçons sont dans `lecons/`. Rekort y prend la **liste et l'ordre des leçons** de chaque branche. Les semaines prévues par l'inspection ne servent plus pour le prévu : c'est la règle des 70 % qui place les leçons.
+
+**Attention, écart avec la fiche du 1er trimestre 2026-2027.** La fiche déposée le 18 décembre 2026 comptait le prévu d'après les fiches de progression datées du département, et non avec la règle des 70 % :
+
+| Niveau | Leçons sur l'année | Prévu au 1er trimestre sur la fiche du 18 décembre | 70 % des leçons |
+|---|---|---|---|
+| Form 1 | 13 | 5 | 9 |
+| Form 2 | 8 | 4 | 6 |
+| Form 3 | 42 | 16 | 29 |
+| Form 4 | 46 | 17 | 32 |
+| Form 5 | 53 | 24 | 37 |
+| Lower Sixth | 77 | 46 | 54 |
+| Upper Sixth | 70 | 46 | 49 |
+
+(Pour Form 4, Form 5 et la Sixth, le vrai calcul se fait par branche et sur les leçons qui restent ; la dernière colonne n'est qu'un ordre de grandeur.) Avec la règle des 70 %, les taux de couverture seront donc plus bas qu'avec les fiches du département. La fiche du 1er trimestre 2026-2027 reste telle qu'elle a été déposée (9.2) ; la règle s'applique à partir de la refonte.
 
 La fiche déposée le 18 décembre 2026 a été faite à part, avec ces prévus. Pour la Sixth, faute de compte fiable des leçons terminées, les leçons faites y ont été estimées au rythme des heures faites. **Cette estimation n'est pas une règle du code** : avec la nouvelle saisie, les leçons faites viennent des réponses « terminée ».
 
@@ -156,10 +167,10 @@ La fiche déposée le 18 décembre 2026 a été faite à part, avec ces prévus.
 ### 2.7 Report d'une année sur l'autre
 
 - Form 1 et Form 2 finissent leur programme dans l'année.
-- Pour les autres niveaux, le programme continue souvent l'année suivante : ce qui n'est pas fini en **Form 3** continue en **Form 4** (branche Physical Geography), ce qui n'est pas fini en **Lower Sixth** continue en **Upper Sixth**. Le cas Form 4 vers Form 5 est à confirmer (question restante D).
+- Pour les autres niveaux, le programme continue l'année suivante : ce qui n'est pas fini en **Form 3** continue en **Form 4** (branche Physical Geography), ce qui n'est pas fini en **Form 4** (Human Geography) continue en **Form 5**, ce qui n'est pas fini en **Lower Sixth** continue en **Upper Sixth**. Le niveau de départ, lui, repart à la leçon 1 (la nouvelle Form 3 recommence à zéro).
 - Quand l'AP **active la nouvelle année** (bouton dans le Calendrier), Rekort reprend les leçons non terminées de chaque niveau et les place **au début** du programme du niveau suivant, avant les leçons de la nouvelle année. L'AP voit la liste avant de valider et peut la modifier.
 - L'année qui se termine reste consultable en lecture (fiches, séances), rien n'est effacé.
-- Les leçons reprises gardent leur titre et leur numéro d'origine, avec l'étiquette « suite de l'an dernier ». Savoir si elles comptent dans le prévu de la nouvelle année : question restante C.
+- Les leçons reprises gardent leur titre et leur numéro d'origine, avec l'étiquette « suite de l'an dernier ». Elles **comptent dans le prévu** de la nouvelle année : ce sont les « leçons à couvrir » de la branche, avec la cible de 70 % au 1er trimestre (2.6).
 
 ## 3. Rôles et droits
 
@@ -247,14 +258,14 @@ Livre ouvert, barres de progression et coche ambre (maquette `00`). Icônes de l
 
 ### 5.2 Programme de la classe (AP)
 
-- **But** : saisir le programme daté de chaque niveau d'après la fiche de progression, et y ajouter ce qui manque (statistiques, lecture de cartes).
+- **But** : saisir le programme daté de chaque niveau et de chaque branche, avec la règle des 70 % (2.6), à partir de la liste des leçons déjà dans Rekort.
 - **Contenu** : choix de la classe (Form 1 à Form 5, Lower Sixth, Upper Sixth) ; pour les niveaux à branches (2.4), une deuxième rangée pour la branche ; rappel « N leçons prévues sur l'année · M au 1er trimestre » ; puis la suite des semaines du calendrier, chacune avec ses leçons (numéro, titre, durée prévue), son type et son origine. Une semaine PIR ou d'évaluation affiche « Pas de nouvelle leçon ».
 - **Maquettes** : la **logique** de `02a` (suite des leçons, une leçon peut continuer sur la semaine suivante avec la mention « suite », durée prévue de chaque leçon) et la **mise en page** de `02b` (rangée des classes, rangée des branches, lignes par semaine avec date, origine en étiquette sous la leçon).
 - **Corrections** :
   - la rangée des branches n'apparaît que pour les niveaux qui en ont (Form 4, Form 5, Lower et Upper Sixth, voir 2.4) ; Form 1, 2 et 3 n'en ont pas ;
   - le programme est **prérempli** à partir de `progressions.js` et `syllabus.js` (2.6) ; l'AP vérifie et ajuste ;
   - les leçons reprises de l'année d'avant (2.7) apparaissent en tête, avec l'étiquette « suite de l'an dernier » ;
-  - le rappel du haut doit dire le vrai nombre (Form 3 : 42 leçons sur l'année, 16 au 1er trimestre ; une maquette disait « 16 leçons sur l'année ») ;
+  - le rappel du haut doit dire le vrai nombre (Form 3 : 42 leçons à couvrir dans l'année, 29 au 1er trimestre avec la règle des 70 % ; une maquette disait « 16 leçons sur l'année ») ;
   - l'origine « Fiche de progression » ou « Ajoutée par l'AP » est choisie à chaque ajout, sans valeur par défaut ;
   - le programme est saisi **par niveau** et vaut pour toutes ses classes : même programme et même progression (réponse de l'AP).
 - **Version ordinateur** : tableau large, une ligne par leçon (semaine, numéro, titre, type, durée, origine), modification directe dans les cases, collage depuis Word ou Excel (4.3), déplacer une leçon d'une semaine à l'autre.
@@ -374,7 +385,7 @@ Aucune maquette n'est juste ; `11` sert seulement de base visuelle.
 ### 5.15 Où en êtes-vous ? (enseignant, une fois après la mise à jour)
 
 - **But** : remettre la fiche juste sans effacer les saisies du 1er trimestre (9.2).
-- **Contenu** : à la première ouverture après la mise à jour, pour chaque classe (et branche) de l'enseignant : « D'après la fiche de progression, vous devriez être à la leçon N : titre ». Puis la question « Quelle est la dernière leçon que vous avez terminée dans cette classe ? » avec la liste des leçons du programme. Rien n'est choisi d'avance.
+- **Contenu** : à la première ouverture après la mise à jour, pour chaque classe (et branche) de l'enseignant : « D'après le programme, vous devriez être à la leçon N : titre ». Puis la question « Quelle est la dernière leçon que vous avez terminée dans cette classe ? » avec la liste des leçons du programme. Rien n'est choisi d'avance.
 - **Effet** : toutes les leçons jusqu'à celle choisie comptent comme terminées, les suivantes comme non terminées. Les heures déjà saisies ne changent pas. La fiche se corrige d'elle-même.
 - L'enseignant peut revenir à cet écran plus tard depuis Mes classes, et l'AP voit qui l'a fait.
 - **Maquette** : aucune, écran simple sur le modèle des étapes de la saisie.
@@ -452,7 +463,8 @@ Le modèle de la fiche refaite à part le 18 décembre 2026 (`fiche.py`, conserv
 
 - Aucune saisie existante n'est effacée ni réécrite. Les anciennes séances (version 13) gardent leurs heures.
 - Les anciennes séances n'ont pas d'id d'élément du programme : elles sont rattachées par leur numéro de leçon quand c'est possible, et restent sinon « hors programme » (heures comptées, leçon non comptée).
-- **Saisies du 1er trimestre gardées** (réponse de l'AP). Comme elles ont été faites avec « terminée » coché d'avance, chaque enseignant passe une fois par l'écran « Où en êtes-vous ? » (5.15) : il voit où il devrait être d'après la fiche, indique où il est vraiment, et la fiche se corrige. Tant qu'un enseignant ne l'a pas fait, ses classes sont signalées en ambre « Position à confirmer » chez l'AP. Sens exact de sa remarque sur 111,9 % : question restante A.
+- **Saisies du 1er trimestre gardées** (réponse de l'AP). Comme elles ont été faites avec « terminée » coché d'avance, chaque enseignant passe une fois par l'écran « Où en êtes-vous ? » (5.15) : il voit où il devrait être d'après la fiche, indique où il est vraiment, et la fiche se corrige. Tant qu'un enseignant ne l'a pas fait, ses classes sont signalées en ambre « Position à confirmer » chez l'AP.
+- **La fiche du 1er trimestre 2026-2027 reste telle qu'elle a été déposée** : grand total des leçons 72,9 % (167 leçons faites sur 229 prévues). (chiffre confirmé par l'AP). Rekort la garde en lecture, figée ; la correction faite avec « Où en êtes-vous ? » et la règle des 70 % comptent à partir du 2e trimestre.
 
 ### 9.3 Sauvegarde
 
@@ -483,7 +495,7 @@ Grands boutons faciles à toucher, une police sans empattement lisible sur petit
 
 1. **Sauvegarde** : l'AP fait « Sauvegarder maintenant » et garde le fichier.
 2. L'AP choisit **une classe à un seul enseignant** (par exemple une Form 3).
-3. Sur l'ordinateur : il saisit le calendrier du trimestre et le programme daté de cette classe d'après la fiche de progression. Contrôle : Rekort retrouve le nombre de leçons prévues de la fiche de progression à la date (tableau 2.6).
+3. Sur l'ordinateur : il saisit le calendrier du trimestre et le programme daté de cette classe. Contrôle : le prévu de fin de 1er trimestre vaut bien 70 % des leçons à couvrir, arrondi (2.6).
 4. Pendant deux semaines, l'enseignant saisit chaque séance de cette classe sur son téléphone, y compris une séance où la leçon n'est **pas** terminée, une séance de révisions et une séance hors ligne.
 5. Contrôles, comparés au cahier de textes de la classe :
    - les heures faites égalent la somme des durées ;
@@ -529,13 +541,17 @@ Grands boutons faciles à toucher, une police sans empattement lisible sur petit
 
 Le syllabus national et les fiches de progression de l'inspection sont déjà dans le dépôt (2.6).
 
-### 13.2 Questions restantes
+### 13.2 Réponses aux questions de suivi (18 décembre 2026, déjà reportées)
 
-- **A.** **« 111,9 % »** : à propos des saisies du 1er trimestre, l'AP a dit « on les garde avec un pourcentage de 111… 111,9 % ». Faut-il afficher ce chiffre tel quel jusqu'à ce que chaque enseignant confirme sa position, ou parlait-il d'autre chose ?
-- **B.** **Cible de 70 %** : est-ce la part du programme de l'année à couvrir à la fin du 1er trimestre ? Les fiches du département prévoient moins (par exemple 16 leçons sur 42 en Form 3 au 18 décembre). Ou est-ce le taux de couverture attendu (leçons faites ÷ leçons prévues) ?
-- **C.** **Leçons reprises de l'année d'avant** : comptent-elles dans les leçons prévues de la nouvelle année sur la fiche officielle ?
-- **D.** **Form 4 vers Form 5** : ce qui n'est pas fini en Form 4 continue-t-il en Form 5, comme Form 3 vers Form 4 ?
-- **E.** **Statistics and Map Reading, Fieldwork, Geography of Cameroon** : comptent-ils dans les leçons prévues de la fiche ? Aujourd'hui Rekort ne compte pas la géographie pratique ni la Geography of Cameroon (further study).
+- **A.** Ce n'était pas « 111,9 % » mais le taux de couverture des leçons de la fiche du 1er trimestre, 72,9 % (167 sur 229), confirmé par l'AP : la fiche du trimestre est gardée telle quelle (9.2).
+- **B.** Prévu au 1er trimestre = 70 % des leçons à couvrir dans l'année, le reste au 2e, rien de nouveau au 3e (2.6).
+- **C.** Les leçons reprises comptent dans le prévu de la nouvelle année, avec la cible de 70 % (2.6, 2.7).
+- **D.** Oui : ce qui n'est pas fini en Form 4 (Human Geography) continue en Form 5, où s'ajoutent Cameroon Geography et Mapwork (2.4, 2.7).
+- **E.** Ces branches doivent être enseignées et comptent dans le prévu. En Upper Sixth, Statistics et Mapwork commencent à la leçon 1 ; une branche non commencée en Lower Sixth commence aussi à la leçon 1 (2.4).
+
+### 13.3 Questions restantes
+
+- **F.** **Fieldwork en Upper Sixth** : compte-t-il dans le prévu comme une leçon (une seule sortie), comme plusieurs leçons, ou en heures seulement ?
 
 ## Annexe : maquettes écartées et pourquoi
 
